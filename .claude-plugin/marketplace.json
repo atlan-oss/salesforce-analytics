@@ -1,0 +1,38 @@
+{
+  "$schema": "https://code.claude.com/schemas/marketplace.json",
+  "name": "atlan-salesforce",
+  "description": "Read-only Salesforce analytics for Claude, by Atlan.",
+  "owner": {
+    "name": "Atlan",
+    "url": "https://atlan.com"
+  },
+  "metadata": {
+    "description": "Read-only Salesforce analytics for Claude, by Atlan."
+  },
+  "plugins": [
+    {
+      "name": "salesforce-analytics",
+      "displayName": "Salesforce Analytics",
+      "source": "./plugins/atlanai-salesforce",
+      "description": "Ask about pipeline, bookings, renewals and win rates in live Salesforce data. See which fields, filters and dates went into each answer. Uses your existing Salesforce connection for read-only queries.",
+      "author": {
+        "name": "Atlan",
+        "url": "https://atlan.com"
+      },
+      "homepage": "https://github.com/atlanai/salesforce-analytics",
+      "repository": "https://github.com/atlanai/salesforce-analytics",
+      "license": "Apache-2.0",
+      "keywords": [
+        "atlan",
+        "salesforce",
+        "analytics",
+        "sales",
+        "crm",
+        "soql",
+        "pipeline",
+        "renewals"
+      ],
+      "category": "data"
+    }
+  ]
+}

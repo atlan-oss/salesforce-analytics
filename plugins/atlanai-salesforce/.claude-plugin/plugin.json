@@ -1,0 +1,23 @@
+{
+  "name": "salesforce-analytics",
+  "version": "0.1.0",
+  "description": "Ask about pipeline, bookings, renewals and win rates in live Salesforce data. See which fields, filters and dates went into each answer. Uses your existing Salesforce connection for read-only queries.",
+  "author": {
+    "name": "Atlan",
+    "url": "https://atlan.com"
+  },
+  "homepage": "https://github.com/atlanai/salesforce-analytics",
+  "repository": "https://github.com/atlanai/salesforce-analytics",
+  "license": "Apache-2.0",
+  "keywords": [
+    "atlan",
+    "salesforce",
+    "analytics",
+    "sales",
+    "crm",
+    "soql",
+    "pipeline",
+    "renewals"
+  ],
+  "displayName": "Salesforce Analytics"
+}
