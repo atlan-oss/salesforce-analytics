@@ -1,0 +1,131 @@
+"""Check the files Claude will receive, without installing or running the plugin."""
+
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+from urllib.parse import unquote
+
+ROOT = Path(__file__).resolve().parents[1]
+PLUGIN = Path("plugins/atlanai-salesforce")
+MANIFEST = Path(".claude-plugin/plugin.json")
+SKILL = Path("skills/salesforce-ask/SKILL.md")
+REQUIRED = {MANIFEST, SKILL, Path("README.md"), Path("LICENSE"), Path("NOTICE")}
+OPTIONAL = {SKILL.parent / "agents/openai.yaml", Path("assets/logo.svg")}
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[ \t]*$", re.M | re.S)
+DEVICE = re.compile(r"(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?", re.I)
+
+
+def archive_errors(paths):
+    """The portal checks the whole GitHub archive before reading the plugin."""
+    seen = {}
+    for path in paths:
+        for entry in (*path.parents, path):
+            key = entry.as_posix().casefold()
+            if seen.setdefault(key, entry) != entry:
+                yield f"case collision between {seen[key]} and {entry}"
+            name = entry.name
+            if DEVICE.fullmatch(name) or name.endswith((" ", ".")) or re.search(r'[<>:"\\|?*\x00-\x1f]', name):
+                yield f"nonportable archive path: {entry}"
+    if len(seen) >= 10000:
+        yield "the directory requires fewer than 10,000 files and folders"
+
+
+def inventory(root):
+    """Include new files, but never walk ignored build or test directories."""
+    listing = subprocess.check_output(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "--stage",
+         "-z", "--", str(PLUGIN)], cwd=root,
+    )
+    files = {}
+    for entry in listing.split(b"\0")[:-1]:
+        # Only tracked entries have a Git mode and object ID before the path.
+        header, name = (b"", entry) if entry.startswith(b"plugins/") else entry.split(b"\t", 1)
+        path = Path(os.fsdecode(name)).relative_to(PLUGIN)
+        files[path] = header.partition(b" ")[0] or None
+    return files
+
+
+def markdown_errors(path, text, files):
+    prose = FENCE.sub("", text)
+    if path == Path("README.md") and len(re.findall(r"\S*\w\S*", prose)) < 40:
+        yield "README needs at least 40 words outside fenced code"
+    if path == SKILL:
+        if len(text.splitlines()) > 500 or len(text.encode()) > 9 * 1024:
+            yield "SKILL.md exceeds 500 lines or 9 KiB"
+        front = re.match(r"---\n(.*?)\n---\n", text, re.S)
+        if not front or not text[front.end():].strip():
+            yield "provide YAML front matter and a nonempty skill body"
+        fields = dict(re.findall(r"^([\w-]+):[ \t]*(.*)$", front[1] if front else "", re.M))
+        if fields.get("name", "").strip("'\"") != path.parent.name:
+            yield "skill name must match its folder"
+        if {"hooks", "allowed-tools"} & fields.keys():
+            yield "the skill must not register hooks or preapprove tools"
+        description = fields.get("description", "").strip("'\"")
+        if "<" in description or ">" in description:
+            yield "the skill description must be plain text without tags"
+        if len(description) > 250 or not re.search(r"\bUse (when|for)\b", description) or "Not for" not in description:
+            yield "use a description of at most 250 characters with 'Use when' or 'Use for' and 'Not for'"
+    for link in re.findall(r"\]\(<?([^\s>)]+)>?\)", prose):
+        if link.startswith(("https://", "http://", "mailto:", "#")):
+            continue
+        target = unquote(link.split("#")[0])
+        local = Path(os.path.normpath(path.parent / target))
+        if local not in files and not any(local in p.parents for p in files):
+            yield f"link points outside the package or to a missing file: {link}"
+
+
+def errors(root, files):
+    if len(files) > 512:
+        yield f"{len(files)} plugin files, maximum 512"
+    for path in sorted(REQUIRED - files.keys()):
+        yield f"missing {path}"
+    if len({str(p).casefold() for p in files}) != len(files):
+        yield "plugin paths must be unique ignoring case"
+    for path, mode in files.items():
+        file = root / PLUGIN / path
+        if mode not in (None, b"100644") or any((root / p).is_symlink() for p in (PLUGIN / path).parents):
+            yield f"{path}: no links, submodules or executable files"
+            continue
+        if file.is_symlink() or not file.is_file() or file.stat().st_mode & 0o111:
+            yield f"{path}: expected a regular, non-executable file"
+            continue
+        # This plugin ships instructions only, with no package manager or runtime.
+        reference = path.parent == SKILL.parent / "references" and re.fullmatch(r"[a-z0-9][a-z0-9_-]*\.md", path.name)
+        if path not in REQUIRED | OPTIONAL and not reference:
+            yield f"{path}: unexpected file in the plugin"
+            continue
+        limit = 5 * 1024 * 1024 if path.suffix == ".svg" else 256 * 1024
+        if file.stat().st_size >= limit:
+            yield f"{path}: must be under {limit} bytes"
+            continue
+        try:
+            text = file.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            yield f"{path}: expected UTF-8 text"
+            continue
+        if "\0" in text or text.startswith("version https://git-lfs.github.com/spec/"):
+            yield f"{path}: binary files and LFS pointers are unsupported"
+        elif path == MANIFEST:
+            try:
+                manifest = json.loads(text)
+            except json.JSONDecodeError:
+                yield f"{path}: expected a JSON manifest"
+                continue
+            if {"hooks", "dependencies", "mcpServers", "lspServers"} & manifest.keys():
+                yield f"{path}: standalone plugin must have no hooks, dependencies or servers"
+        elif path.suffix == ".md":
+            for error in markdown_errors(path, text, files):
+                yield f"{path}: {error}"
+
+
+if __name__ == "__main__":
+    files = inventory(ROOT)
+    tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
+    paths = {Path(os.fsdecode(p)) for p in tracked.split(b"\0") if p}
+    paths.update(PLUGIN / p for p in files)
+    problems = [*archive_errors(paths), *errors(ROOT, files)]
+    if problems:
+        raise SystemExit("\n".join(problems))
+    print(f"Checked {len(files)} files in {PLUGIN}")

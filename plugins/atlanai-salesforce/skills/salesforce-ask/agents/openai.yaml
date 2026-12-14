@@ -1,11 +1,4 @@
 interface:
   display_name: "Ask Salesforce"
-  short_description: "Answer questions about live Salesforce data and explain how each figure was calculated"
-  default_prompt: "Use $salesforce-ask to answer: how much open pipeline closes this quarter, by owner?"
-dependencies:
-  tools:
-    - type: "mcp"
-      value: "atlan"
-      description: "Atlan's MCP server, signed in with OAuth"
-      transport: "streamable_http"
-      url: "https://api.atlan.com/mcp"
+  short_description: "Explore Salesforce pipeline, bookings and win rates with the sample or a live connection"
+  default_prompt: "Use $salesforce-ask to show open pipeline by region in the built-in sample."

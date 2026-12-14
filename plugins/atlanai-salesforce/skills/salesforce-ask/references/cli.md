@@ -1,69 +1,57 @@
 # The Salesforce CLI
 
-Use an existing, signed-in Salesforce CLI (`sf`) only with the user's approval for the
-intended org. It can read report filters, formulas, roll-ups and validation rules when
-the connector lacks them. With no connector, the CLI can run the queries itself.
+Use only an existing signed-in `sf` CLI that the user selected for this org. Apply the
+[access rules](conventions.md). Do not run login, configuration or diagnostic commands.
 
-## Check it once, at step 2
+## Check the target at step 2
 
-Check that the CLI targets the requested org before reading business data. When the user
-specified an org alias, pass it as a separate `--target-org` argument on every call.
+Confirm the intended target before reading anything. If it is unclear, ask for the org
+alias. Keep a validated alias as a separate `--target-org` argument on every call.
+Do not accept flags, URLs or shell syntax as an alias. Example for a synthetic alias:
 
-    sf data query --json -q "SELECT Id FROM Organization"
+    sf data query --target-org example-org --json -q "SELECT Id FROM Organization"
 
-When also using a connector, run the same query through it. Use the CLI only if both
-return the same Id and the user has confirmed the same sign-in. Otherwise stay with
-the connector. If the CLI is the only route and its target is unclear, ask first.
+When the user also authorized a connector, compare the org ID through both routes
+and confirm that the same sign-in is in use before combining results. Never display
+the ID. Stop if the targets differ or the check fails.
 
-Pass SOQL to `sf data query --json -q` as one argument, adding `--use-tooling-api` for
-Tooling reads. Prefer an argument array. If a shell is necessary, quote each argument
-for that shell after escaping SOQL values. Never interpolate user or record text into
-shell code. Use only 15 or 18 character alphanumeric Salesforce IDs in paths.
+Run only one command per call. Pass each argument separately. If a shell is required,
+quote every argument for that shell after validating identifiers and escaping SOQL
+values. Never insert user or record text into shell code. No pipes, redirects, files,
+scripts, extra commands or user-supplied flags. Only use `sf data query` with a read-only
+`SELECT` or the fixed report metadata GET below.
 
-Run one `sf` command per call, written as below: `sf data query`, or `sf api request rest`
-with no method flag, and no pipe, redirect or second command. Never run a command that
-prints credentials or changes the org.
+## Relevant metadata at step 3
 
-## At step 3, every time
+**Report filters.** Only when the user wants to match a particular report, resolve
+its ID through the selected org. Verify it is a 15 or 18 character alphanumeric report
+ID before substituting it into this relative path. Use the org's supported API version.
 
-**Reports.** Take the question's measure word and each population word (pipeline, bookings,
-churn, a segment's name). Search report names for each with the query tool, as
-[where rules live](definitions.md) shows under **What people already look at**, then run the
-three run most recently, by `Id` and without their rows, whenever the search returns any: a
-report's filters carry the rule, its name does not.
+    sf api request rest "services/data/v60.0/analytics/reports/<id>/describe" --method GET --target-org example-org
 
-    sf api request rest "services/data/v60.0/analytics/reports/<id>?includeDetails=false"
-
-Read `reportMetadata`: `reportFilters`, `reportBooleanFilter` and `standardDateFilter`. Never
-call a report's `/describe`: it runs to megabytes.
-
-- A filter two of them share, on a field the question's words and the levels above leave
-  open (often a type or a status), is the team's rule for the word: apply it, and name the
-  reports under **Based on**.
-- A filter only one of them has is one team's view: give the figure with it under **Good to
-  know** when it differs.
-- Never apply a report's filter on owners, teams or dates: the question sets its own window
-  and population.
+Read only `reportMetadata` filters, Boolean logic, scope and date range. Do not run
+the report or request detail rows. If the metadata is too large or unavailable,
+state which filter could not be verified. A recurring filter in other reports is
+a clue and cannot establish the team's rule.
 
 **A formula or roll-up field in a filter.** Read its definition before using it, one query a
 field, by its API name without `__c`:
 
-    sf data query --use-tooling-api --json -q "SELECT Metadata FROM CustomField WHERE TableEnumOrId = 'Opportunity' AND DeveloperName = 'Field_Name' LIMIT 1"
+    sf data query --target-org example-org --use-tooling-api --json -q "SELECT Metadata FROM CustomField WHERE TableEnumOrId = 'Opportunity' AND DeveloperName = 'Field_Name' LIMIT 1"
 
 On a custom object, `TableEnumOrId` is the object's Id, from `SELECT Id FROM CustomObject WHERE
 DeveloperName = 'Name'` through the same flag. `formula` holds a formula's text; a roll-up
 holds `summaryOperation`, `summarizedField` and `summaryFilterItems`. Cite what it says under
 **Based on**, and still filter on the field itself.
 
-**A status or a required value in the question.** The object's active validation rules and
-the message a person sees:
+**A status or required value.** Narrow the search to relevant active rules.
 
-    sf data query --use-tooling-api --json -q "SELECT Id, ValidationName, Description, ErrorMessage FROM ValidationRule WHERE EntityDefinition.DeveloperName = 'Opportunity' AND Active = true"
+    sf data query --target-org example-org --use-tooling-api --json -q "SELECT Id, ValidationName, Description FROM ValidationRule WHERE EntityDefinition.DeveloperName = 'Opportunity' AND Active = true AND ValidationName LIKE '%Status%' LIMIT 10"
 
 Read the condition of one that names the question's word, one rule a query:
 
-    sf data query --use-tooling-api --json -q "SELECT Metadata FROM ValidationRule WHERE Id = '<id>'"
+    sf data query --target-org example-org --use-tooling-api --json -q "SELECT Metadata FROM ValidationRule WHERE Id = '<id>'"
 
-A flow's steps come back through the same flag but run to tens of thousands of characters:
+If the question needs an applicable flow, skip its full body and
 read its description from `FlowDefinitionView` instead. Cite what a flow or a rule says; neither
 is a filter on its own.

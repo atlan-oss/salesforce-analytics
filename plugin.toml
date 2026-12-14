@@ -1,0 +1,22 @@
+[plugin]
+name = "salesforce-analytics"
+display_name = "Salesforce Analytics"
+version = "0.2.0"
+description = "Ask about pipeline, bookings, renewals and win rates in Salesforce. See the fields, dates and filters behind each answer. Try the built-in sample or use your existing connection for read-only queries."
+repository = "https://github.com/atlanai/salesforce-analytics"
+license = "Apache-2.0"
+keywords = ["atlan", "salesforce", "analytics", "sales", "crm", "soql", "pipeline", "renewals"]
+category = "data"
+
+[author]
+name = "Atlan"
+url = "https://atlan.com"
+
+[marketplace]
+name = "atlan-salesforce"
+description = "Read-only Salesforce analytics for Claude, by Atlan."
+
+[skills.salesforce-ask]
+display_name = "Ask Salesforce"
+short_description = "Explore Salesforce pipeline, bookings and win rates with the sample or a live connection"
+prompt = "Use $salesforce-ask to show open pipeline by region in the built-in sample."

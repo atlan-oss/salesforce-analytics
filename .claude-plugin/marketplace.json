@@ -13,8 +13,7 @@
     {
       "name": "salesforce-analytics",
       "displayName": "Salesforce Analytics",
-      "source": "./plugins/atlanai-salesforce",
-      "description": "Ask about pipeline, bookings, renewals and win rates in live Salesforce data. See which fields, filters and dates went into each answer. Uses your existing Salesforce connection for read-only queries.",
+      "description": "Ask about pipeline, bookings, renewals and win rates in Salesforce. See the fields, dates and filters behind each answer. Try the built-in sample or use your existing connection for read-only queries.",
       "author": {
         "name": "Atlan",
         "url": "https://atlan.com"
@@ -32,6 +31,7 @@
         "pipeline",
         "renewals"
       ],
+      "source": "./plugins/atlanai-salesforce",
       "category": "data"
     }
   ]

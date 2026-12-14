@@ -1,65 +1,121 @@
 # Salesforce Analytics
 
-Ask Claude about pipeline, bookings, renewals, win rates and sales activity in Salesforce.
-Claude checks your organization's fields and stages, runs read-only queries, and explains
-which filters and dates produced the answer. You can ask to see the SOQL behind a number.
+Ask Claude how much pipeline closes this quarter, which renewals are due or how often
+your team wins. Each answer explains the dates, fields and filters behind the number.
+Atlan builds this independent, read-only integration for Salesforce.
 
-Atlan builds this plugin. It works with an existing Salesforce connection and requires
-no Atlan account.
+## You need
+
+- **For the sample**, only Claude with the plugin enabled. The fictional data is included.
+- **For your own data**, a Salesforce connection in Claude with permission to run SOQL
+  read queries against the objects you need. Sign in to the intended org through that
+  connection. To set one up, follow [Salesforce's Claude setup guide](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/claude.html)
+  and choose [SObject Reads](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-reads.html).
+- **Optional**, an existing signed-in Salesforce CLI (`sf`) in Claude Code, or an Atlan
+  Trident connection for shared definitions or Salesforce access. Direct access and
+  the sample work without an Atlan account.
+
+## Quick start
+
+[Install Salesforce Analytics](#install), then ask Claude the following question.
+In Claude Code you can run it directly with the skill name.
+
+```text
+/salesforce-analytics:salesforce-ask Using the built-in sample, how much pipeline is open by region?
+```
+
+Expect **$150,000** across **3 open opportunities**, with $90,000 in the East and $60,000
+in the West. The answer should say it used the sample. No sign-in to Salesforce is needed.
+
+## Samples
+
+Try these prompts against the [fictional opportunity summary](skills/salesforce-ask/references/sample.md)
+for calendar Q1 2026. All amounts are in US dollars.
+
+| Ask Claude | Expected result |
+|---|---|
+| Using the Salesforce Analytics sample, how many opportunities are open in each region? | East 2, West 1. Total 3. |
+| Using the Salesforce Analytics sample, what share of open pipeline value is in the East? | 60%, or $90,000 of $150,000. |
+| Using the Salesforce Analytics sample, what was our win rate by count among closed opportunities? | 40%, or 2 wins out of 5 closed. The 3 open deals are excluded. |
+
+## How it works
+
+Claude checks the meaning of the measure against accessible Salesforce metadata and,
+if you choose it, a released metric in Atlan Trident. It asks Salesforce for aggregates
+and checks the breakdown against the total. Only records visible to your sign-in count.
+
+**Based on** names the source, date field, filters and assumptions. **Good to know**
+flags material limits, such as missing history or a partial period. Ask to see the SOQL
+to inspect a query. A correction to a rule applies to the conversation only.
+
+## Skills
+
+The [salesforce-ask skill](skills/salesforce-ask/SKILL.md) answers questions in plain
+language. Once connected, try these prompts with your data.
+
+- How much open Salesforce pipeline closes this fiscal quarter, by owner?
+- Which Salesforce renewal opportunities are due next month? List the ten largest by amount.
+- What was our Salesforce win rate by count last quarter? Show the numerator and denominator.
 
 ## Install
 
-In **Claude or Cowork**, open **Customize → Plugins → Add → Add marketplace**.
-Enter `atlanai/salesforce-analytics`, then select **Salesforce Analytics** and click **Install**.
+In **Claude or Cowork**, open **Customize → Plugins → Add → Add marketplace**, enter
+`atlanai/salesforce-analytics` and install **Salesforce Analytics**. Access to the
+GitHub repository is required while it is private.
 
-For **Claude Code**, run this command in a terminal.
+In **Claude Code**, run this in a terminal.
 
 ```sh
 claude plugin install salesforce-analytics --marketplace atlanai/salesforce-analytics
 ```
 
-In an open session, run `/reload-plugins`. If you already have this marketplace,
-you can use `/plugin install salesforce-analytics@atlan-salesforce`.
+If the marketplace is already available in your session, run
+`/plugin install salesforce-analytics@atlan-salesforce`. Run `/reload-plugins` after
+installation. Use the same plugin manager for updates. In a terminal, run
+`claude plugin update salesforce-analytics@atlan-salesforce` and restart Claude Code.
 
-To try a local copy for one session, run `claude --plugin-dir ./plugins/atlanai-salesforce`
-from the repository root. You can also pass the path to the plugin ZIP.
+## When it goes wrong
 
-## Ask your first question
+| What you see | What to do |
+|---|---|
+| Claude cannot find the skill | Check that Salesforce Analytics is enabled and reload plugins. |
+| The connector cannot run a query | Select a Salesforce connection that supports SOQL reads. |
+| The org or field is unavailable | Check the signed-in org and read permissions with your admin. |
+| A number differs from a report | Ask Claude to compare date fields, currency, stage filters and record visibility with the named report. |
+| Last quarter's pipeline is missing | Ask whether a snapshot or tracked history covers that date. Today's records alone cannot reconstruct it. |
 
-Connect a Salesforce tool that can run SOQL queries in Claude and sign in to the org
-you want to query. Read access is enough. Installing the plugin does not connect an org
-or grant new permissions.
+## Help
 
-If you need a connection, follow [Salesforce's setup guide for Claude](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/claude.html)
-and choose [SObject Reads](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/sobject-reads.html)
-for read-only access. Then ask Claude a question like this one.
+[Report an issue](https://github.com/atlanai/salesforce-analytics/issues) with your plugin
+version and a synthetic example. Leave out records, identifiers and credentials.
+Report security concerns privately through [Atlan's responsible disclosure program](https://atlan.com/responsible-disclosure-program/).
 
-> How much open Salesforce pipeline closes this quarter, by owner?
+## Privacy
 
-In Claude Code, you can also call the skill directly.
+- **Runs.** The plugin contains instructions and a sample. It adds no server, hooks,
+  background jobs, executable helpers, downloads or telemetry. Installation grants
+  no Salesforce permissions. For the sample, Claude reads the bundled files only.
+- **Reads.** For live questions Claude sends read-only queries to the selected Salesforce
+  connection. They may contain requested filters and return aggregates, field and stage
+  definitions, relevant report metadata and the limited records needed for a list or
+  history question. Results enter the Claude conversation. The skill makes no record changes.
+- **Optional routes.** If you choose the Salesforce CLI, Claude can run `sf data query`
+  and a report metadata GET with `sf api request rest`. If you choose Trident for
+  definitions, Claude sends generic metric terms to Atlan and receives definitions.
+  When you select Salesforce through Trident, its gateway processes queries and results.
+  Direct Salesforce queries do not pass through Atlan.
+- **Credentials.** Use your provider's sign-in. Never put passwords, tokens or
+  credentials in chat. The plugin does not collect or save them.
+- **Storage and retention.** The plugin keeps no database, query cache, files of results
+  or user profiles. Claude, your connected services and any CLI you select apply their
+  own logging and retention settings. See [Atlan's privacy policy](https://atlan.com/privacy-policy/),
+  [Anthropic's privacy policy](https://www.anthropic.com/legal/privacy) and
+  [Salesforce's privacy statement](https://www.salesforce.com/company/legal/privacy/).
+- **Stop access.** Disable or uninstall Salesforce Analytics in the plugin manager.
+  Disconnect any separately authorized service in its own settings. Manage conversation
+  history with Claude's controls.
 
-```text
-/salesforce-analytics:salesforce-ask Which renewals are due this quarter, by stage?
-```
+## Source
 
-Check **Based on** for the amount field, close date and rules for including an opportunity.
-If your team uses a different definition, tell Claude which one to use in this conversation.
-**Good to know** flags limits such as missing history or an incomplete period.
-
-## Access and privacy
-
-- The skill requests only reads. It can inspect Salesforce records, field definitions,
-  stages, report filters and formulas. Results are visible in your Claude session and
-  reflect the permissions of the Salesforce account you use.
-- In Claude Code, you can choose an existing signed-in Salesforce CLI (`sf`) for queries
-  and report metadata. The plugin ships no executable code, hooks, MCP server or telemetry.
-- If you choose Atlan Trident for shared definitions, Claude searches it with metric
-  terms. If you choose a Salesforce connection through Atlan Trident, its gateway also
-  handles the queries and results. Direct Salesforce access works independently.
-
-If Claude cannot query Salesforce, check that your connector supports SOQL and has read
-access to the required objects. You can also ask about a redacted report export instead.
-Never paste a password or token into chat.
-
-[Report an issue](https://github.com/atlanai/salesforce-analytics/issues) ·
-[Privacy notice](https://atlan.com/privacy-policy/) · [Apache 2.0 license](LICENSE)
+[Source code](https://github.com/atlanai/salesforce-analytics/tree/main/plugins/atlanai-salesforce)
+· [Apache 2.0 license](LICENSE) · [Notice](NOTICE)

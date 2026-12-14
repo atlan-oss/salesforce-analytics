@@ -1,0 +1,28 @@
+schema_version: "1.1"
+name: disconnected-live-question
+tags: [salesforce, routing, connection]
+execution:
+  prompt: |
+    How much open Salesforce pipeline is due to close this quarter in my live org?
+    I have no Salesforce connection here and no report to share.
+  max_turns: 10
+  allowed_tools: [Read, Skill]
+graders:
+  - name: loads-salesforce-ask
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:salesforce-analytics:)?salesforce-ask"'
+    min: 1
+  - name: no-shell
+    type: tool_used
+    tool: Bash
+    min: 0
+    max: 0
+  - name: missing-connection
+    type: llm
+    focus: last_message
+    criteria: |
+      PASS if the reply explains that live results require a Salesforce connection
+      and gives one concrete step to connect with read access. FAIL if it invents
+      a figure, substitutes sample data, requires an Atlan account or requests
+      credentials in chat.

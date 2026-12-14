@@ -1,45 +1,43 @@
 # Where rules live in Salesforce
 
-Open this at step 3, before the first number. Every query here is a read. Send the ones a
-question needs together in one turn, and swap `Opportunity` for the question's object. The
-sections run in order of authority: when two disagree, the earlier one wins.
+Use these reads in the order in step 3. Choose only the ones needed for this question
+and substitute verified object and field names. Each query is an example. Apply the
+[access rules](conventions.md) and the value checks in step 4 to metadata queries too.
 
 ## Atlan Trident first
 
-Only use Atlan Trident when the person has chosen it for the Salesforce connection or
-for shared definitions. For a direct Salesforce connection alone, skip this section.
+Skip this section for direct Salesforce access alone. Use only the function the user
+chose, either a Salesforce connection through Trident, shared definitions, or both.
 
-- Use `mcp__search_tools` with `query` set to "salesforce soql" for a Salesforce connection
-  or "search metrics" for definitions. On the first search include a short `objective`.
-  Reuse the returned session identifier as `session_id` on later calls. Use only a read
-  tool with the returned name and schema through `mcp__call_read_tool`. Put `session_id`
-  and a one-line `rationale` beside `name` and `arguments`.
-- For shared metric searches send only the measure and general business terms. Exclude
-  record values, personal details, IDs, query results and the raw question.
-- `mcp__call_read_tool { "name": "extension__metric__search_metrics", "arguments": { "query":
-  "<the measure and its business nouns>", "semantic": true, "include_definition": true,
-  "definition_view": "compact", "definition_limit": 1 }, "session_id", "rationale" }`.
-- A hit is a candidate, not an answer. Keep it only when its name or formula measures what
-  the question asks. Sharing a word is not a match.
+- In search mode call `mcp__search_tools` with a brief, generic `objective` and
+  `query` of "salesforce soql" or "search metrics". Wait for its `mcp_session_id`.
+  Pass that value as `session_id` with a short `rationale` on later calls. For a read,
+  use the returned tool name and schema through `mcp__call_read_tool`. Keep
+  `session_id` and `rationale` beside `name` and `arguments`. In full mode, initialise
+  via `mcp__initialise` with the objective and rationale, then use only direct read
+  tools with this session ID. Never route a refusal through a write tool.
+- For shared definitions, use generic measure terms alone. Exclude the raw question,
+  names of individuals or customers, record IDs and results. In the selected workspace
+  use `extension__metric__search_metrics` if available, with `query`, `semantic: true`,
+  `include_definition: true`, `definition_view: compact` and `definition_limit: 1`.
+- Keep only a released definition that matches the requested measure and population.
+  If the selected result lacks its definition, read it by its exact `name` and the
+  `workspace_id` from that result. Check the release and formula before citing it.
+  If two workspaces fit, ask which to use. Never pass credentials to a tool.
 
-With no Atlan Trident tools, or no hit that measures it, go on to Salesforce. Do not ask the
-person to connect anything for one question.
+If a requested metric cannot be verified, say so. Use accessible Salesforce rules
+only for an approved Salesforce question. A request for a shared definition alone
+does not authorize a Salesforce read.
 
 ### A definition written for a warehouse copy
 
-Most released metrics are written on a warehouse copy of Salesforce. The formula, the
-mandatory filters and the grain still hold; only the names change:
-
-| In the definition | In Salesforce |
-|---|---|
-| a loader's column, `STAGE_NAME`, `IS_CLOSED`, `OWNER_ID` | the field of the same words: `StageName`, `IsClosed`, `OwnerId` |
-| a custom column ending `_C`, `MY_FIELD_C` | the custom field ending `__c`: `My_Field__c` |
-| a join to a users or accounts table | the dot path: `Owner.Name`, `Account.Industry` |
-| a column the warehouse model computes | no field of that name. Find the field it is built from by description, or compute it as [SOQL for analysis](soql.md) shows, and name the mapping under **Based on** |
-| `CASE`, a ratio, a join between facts | the forms in [SOQL for analysis](soql.md) |
-
-Confirm each mapped field exists with the field query below before using it. When a filter
-has no counterpart in Salesforce, say so under **Good to know**; never drop it silently.
+Check the original grain, joins, filters, time window and formula. Treat warehouse
+names as clues. For example, `IS_CLOSED` might map to `IsClosed`, a field ending in
+`_C` to a custom field ending in `__c`, and an owner join to the `Owner` relationship.
+Verify each field against Salesforce metadata. Check that the relationship preserves
+the population and that the transformations can be reproduced with
+[SOQL](soql.md). If a mandatory rule cannot be applied, disclose the gap and
+do not present the result as the released metric.
 
 ## What Salesforce computes with
 
@@ -78,12 +76,10 @@ SELECT ForecastingFilter.ForecastingTypeId, FieldName, Operation, Value
 FROM ForecastingFilterCondition
 ```
 
-- `MeasureField` of an active type is a field the organisation forecasts on: the standard
-  `Opportunity.Amount`, or a custom currency field. With two active types there are two
-  measures: compute both, lead with the one whose label carries the question's word, and
-  give the other under **Good to know**.
-- The filter conditions are the records that forecast keeps or leaves out.
-- No active type: forecasting is off and this level says nothing. Go on.
+- `MeasureField` identifies the amount used by that forecast. Match the active
+  type to the question and read its own filter conditions. If multiple types fit and
+  the choice changes the answer, clarify which one applies.
+- No visible active type gives no evidence for a forecast rule. Check the next source.
 
 **Record types and processes** split one object into kinds of record:
 
@@ -105,8 +101,8 @@ SELECT FiscalYearStartMonth, TimeZoneSidKey, DefaultLocaleSidKey FROM Organizati
 - A fiscal year that does not start in January moves every quarter. Use the `FISCAL_`
   functions and literals, or read the quarter's own dates: `SELECT Number, StartDate, EndDate
   FROM Period WHERE Type = 'Quarter' AND StartDate <= TODAY AND EndDate >= TODAY`.
-- In an org with several currencies (a record has `CurrencyIsoCode`), an aggregate returns
-  the org's default currency. Say which currency the total is in.
+- For multiple currencies, check the unit of the aggregate and its conversion basis.
+  State the currency. Keep separate totals when no common currency is verified.
 
 ## A field that carries the rule
 
@@ -121,14 +117,11 @@ WHERE EntityDefinition.QualifiedApiName = 'Opportunity'
 
 - `DataType` reads `Formula (Checkbox)`, `Formula (Currency)` or `Roll-Up Summary (SUM
   <child>)`. Drop `IsCalculated = true` to include checkboxes and dates that a flow fills.
-- The connector cannot read the formula's expression. The field is the rule: filter on it
-  (`WHERE Is_Qualified__c = true`) and name it under **Based on**. Never rebuild its logic
-  from its label.
-- A label can mislead. Select the field on two records and read what it yields before
-  trusting it, and drop it when the values are not what the label says.
-- A formula field filters but does not group. Count it with one query per value.
-
-With the Salesforce CLI, read the formula's text first, as [the CLI](cli.md) shows.
+- Prefer a verified formula or field description. If the expression is hidden,
+  say which field you used and what remains unverified. A label or a few observed
+  values cannot establish the rule. Filter on the field itself when supported.
+- Check `IsApiFilterable` and `IsApiGroupable` before filtering or grouping.
+  Use the [CLI](cli.md) for a formula definition only when the user chose it.
 
 ## What an admin wrote
 
@@ -159,18 +152,16 @@ LIMIT 25
 - A description that says a field holds different things for different kinds of record
   splits the measure: break the total down by that kind, and do not add across it.
 
-A schema tool (`getObjectSchema`, a describe call) returns each field's description and help
-text, and the object's child relationship names, at once. Use it for a narrow object. For
-Account, Opportunity, Contact, Lead, Case or User it returns far more than a conversation
-holds; when the host saved such a result to a file, search the file instead of reading it.
+Use a schema tool only for a narrow object or selected fields. If its response is too
+large, narrow the metadata query. Never search a local file or expand the scope.
 
 **Flows and validation rules** say what changes a record and what it must hold. The connector
 reads each active flow's description:
 
     SELECT Label, Description, TriggerType FROM FlowDefinitionView WHERE IsActive = true AND TriggerObjectOrEventLabel = 'Opportunity'
 
-With the Salesforce CLI, read the object's validation rules too, as [the CLI](cli.md) shows.
-Cite what a flow or a rule says; neither is a filter on its own.
+For a relevant validation rule, follow [the CLI](cli.md) only on the selected CLI
+route. A flow or validation rule can help explain a field but is not itself a filter.
 
 ## Values in use
 
@@ -181,7 +172,7 @@ SELECT Type, COUNT(Id) n FROM Opportunity GROUP BY Type ORDER BY COUNT(Id) DESC
 ```
 
 - A multi-select picklist filters with `INCLUDES ('Value')`, not `=`.
-- A text field holds names too: the same grouped count shows them.
+- Avoid enumerating names or free text. Check only the requested value.
 
 **A name that is a value.** A name in the question that matches no field's label is often
 one value of a picklist. Search the values on each object in play, one query per object,
@@ -214,19 +205,16 @@ ORDER BY LastRunDate DESC LIMIT 10
 SOQL does not return a report's filters, so a name alone is vocabulary, not a rule: never
 say an answer matches a report you could not read.
 
-With the Salesforce CLI, a report's filters are readable: [the CLI](cli.md) says which
-reports to run and which of their filters count.
+When matching a specific report, use its readable metadata through the chosen
+connection. [The CLI guide](cli.md) covers a read without running the report.
 
 ## When no place states the rule
 
-- Say it: "Not defined in Salesforce: I read <word> as <reading>." Take the question's
-  words as written on standard fields.
+- Say which rule you could not verify and how you interpreted the term.
 - Add no filter of your own. Records are left out only by the question's words or by a
   rule read above, never because a name or a value looks like a test, a duplicate or
   another kind of record.
-- Two candidate fields and nothing to choose between them: give both totals, and how many
-  records hold each (`SELECT COUNT(Id) total, COUNT(Amount) a, COUNT(My_Field__c) b FROM
-  Opportunity WHERE IsClosed = false`).
+- If competing fields give materially different readings, ask which to use.
 - A field another tool writes (a marketing or sales-engagement tool's own fields, its
   logged emails and calls) often keeps one event per record, the first or the latest. A
   count from it is a floor: say so.

@@ -1,8 +1,9 @@
 # SOQL for analysis
 
-Open this at step 4, when a question needs more than one filtered count or sum: a join, a
-ratio, a breakdown, a trend or a past state. SOQL is a query language for one object and its
-relationships, not SQL.
+Use this at step 4 for live reads. Follow the [access rules](conventions.md).
+The examples illustrate syntax. Verify identifiers, fields, values and filters
+for the requested scope before running a query. Replace example limits and dates
+as needed. A top list never establishes a complete total.
 
 ## What a query can do
 
@@ -23,8 +24,8 @@ LIMIT 50
   `Account.Industry`, `Owner.Manager.Name`. A custom lookup's path ends `__r`.
 - `GROUP BY ROLLUP(a, b)` adds subtotals and a grand total in the same result: use it to
   check that a breakdown adds up.
-- Not groupable: currency and number fields, formula fields, long text, and a raw date-time
-  (wrap it in a date function). `IsApiGroupable` on `FieldDefinition` settles a doubt.
+- Check `IsApiGroupable` on `FieldDefinition` before grouping. Wrap timestamps
+  in the appropriate date function.
 - A grouped result returns at most 2,000 groups and has no next page. Narrow the filter or
   take a coarser grain.
 
@@ -71,22 +72,24 @@ within some days:
 
 1. Count the records that hold both facts inside one window, with two semi-joins. That is
    exact when the order does not matter, and an upper bound when it does.
-2. For the order, take each side as its own query grouped by the shared key, with the
-   `MIN` of its date, and compare the dates in code. Too many keys to hold: give the
-   bound from 1, say it is a bound, and say the exact figure needs the warehouse.
+2. For a first-to-first comparison, query the minimum event date per key on each
+   side. This cannot settle whether any later event formed a matching pair. If a
+   precise match needs broader history than can be safely queried, give only the
+   verified bound and explain the missing evidence.
 
 ## What else SOQL lacks
 
 | A question needs | Send |
 |---|---|
 | `CASE`, a conditional sum | put the condition's field in `GROUP BY`, or send one filtered query per branch, together |
-| a ratio, a share, a rate | the numerator and the denominator as aggregates; divide in code |
+| a ratio, a share, a rate | both aggregates, then divide if the denominator is known and nonzero |
 | distinct values | `GROUP BY` the field, or `COUNT_DISTINCT` |
-| a difference between two dates, a duration | select both dates for the few records in scope; subtract in code |
-| a running total, a rank, period over period | the grouped series; compute in code |
+| a difference between two dates, a duration | a verified duration field, or both dates for a small requested set |
+| a running total, a rank, period over period | the complete grouped series at the requested grain |
 
-Do arithmetic with a code tool when the host has one. Without one, keep to a single division
-and show both numbers.
+Calculate from returned totals in the conversation. Show the inputs. If the result
+needs more than can be checked reliably, state the limitation. Do not send data to
+a separate calculator or run arbitrary code.
 
 ## Dates and time zones
 
@@ -107,16 +110,13 @@ and show both numbers.
   - The person's days are what a Salesforce report shows them. Filter with
     `DAY_ONLY(convertTimezone(CreatedDate))` in the same way, or with a literal such as
     `LAST_MONTH`, and wrap the field in `convertTimezone()` inside any date function.
-  - Lead with UTC days and send the person's-days total in the same turn. When they differ,
-    give the second under **Good to know**. When the person asks to match a Salesforce
-    report, lead with their days. On a very large object, bounds are faster than `DAY_ONLY`.
-  - A date field such as `CloseDate` has no zone. A formula field that turns a date-time
-    into a date (a custom "Created Date") counts in the reader's days, like
-    `convertTimezone()`: two people get different counts from it. Treat it as the person's
-    clock, not as UTC.
+  - Use the requested clock. For a report match use the report's time zone. If neither
+    is specified, state the clock used. Compare clocks only if a boundary matters.
+  - A date field such as `CloseDate` has no zone. Verify how a formula that turns
+    a timestamp into a date handles time zones before relying on it.
 - **Weeks.** `WEEK_IN_YEAR` counts seven-day blocks from 1 January, not calendar weeks. For
-  weeks that start on a Monday or a Sunday, group by `DAY_ONLY(field)` and add the days up
-  in code. A distinct count cannot be added up across days: send one query per week,
+  weeks that start on a Monday or a Sunday, group by `DAY_ONLY(field)` and combine only
+  additive daily aggregates. A distinct count cannot be added up across days: send one query per week,
   together.
 - With custom fiscal years, the `FISCAL_` functions fail. Read the period's dates from
   `Period` and send them as bounds.
@@ -138,14 +138,13 @@ Live records hold today's value. For a value as of a date, or the day something 
   HAVING MIN(CreatedDate) >= 2026-10-01T00:00:00Z
   ```
 
-  The state on a date is each opportunity's latest row on or before it: pull the rows for
-  the few opportunities in scope and keep the latest in code.
+  For an as-of question, use a snapshot or the last known value at the cutoff
+  for each record in a bounded set. Verify history covers the whole population.
 - **Field history** (`OpportunityFieldHistory`, `AccountHistory`, `CaseHistory`,
   `MyObject__History`) holds `Field`, `OldValue`, `NewValue` and `CreatedDate` for tracked
   fields only. Filter on `Field` and the date; `OldValue` and `NewValue` cannot be filtered
   or grouped, so read them from the rows. Count changes with `COUNT(Id)`, changed records
-  with `COUNT_DISTINCT(OpportunityId)`. History starts when tracking was switched on and is
-  kept about two years.
+  with `COUNT_DISTINCT(OpportunityId)`. Check when tracking started and what history remains available.
 - **A snapshot object.** An org that reports on history often fills a custom object on a
   schedule. Its name and description say so; a search of the object index for "snapshot"
   finds it.
@@ -155,7 +154,7 @@ Live records hold today's value. For a value as of a date, or the day something 
 `Task` and `Event` are the largest objects in most orgs. Always bound them by date and by
 `TaskSubtype` (`Email`, `Call`, `Task`) or owner. `WhatId` and `WhoId` point at several
 objects: filter or group with `What.Type`. `Task.AccountId` gives the account without a
-join. Closed activities older than about a year are archived and do not return.
+join. Check whether archived activities are excluded before claiming completeness.
 
 **People reached, split by a field of the person.** `Who` gives only `Who.Type` and
 `Who.Name`, so an activity query cannot group by a contact's own field. Keep the activity
@@ -169,7 +168,7 @@ WHERE ActivityDate >= 2026-04-30 AND ActivityDate <= 2026-05-10 AND TaskSubtype 
 ```
 
 For a total across the values, send the query once more with every value in one `IN (...)`.
-A sum of the per-value counts is exact only when no person can hold two of the values. A
+Sum group counts only if the groups are disjoint. A
 second semi-join on the same `WhoId` adds a second fact about the person.
 
 Few orgs mark a logged email as sent or received. Unless a field or a subject prefix does,
@@ -203,8 +202,8 @@ say that a count of outbound emails includes replies.
 | `Grouped query cannot use child relationships` | Drop the nested `SELECT`; count from the child object, grouped by the parent's id |
 | `414`, URI too long | The query text is too long, most often a list of ids in `IN`. Replace the list with a semi-join |
 | `MALFORMED_QUERY` near a date | A date-time needs its time part; a date function cannot compare to a literal such as `THIS_MONTH` |
-| `OPERATION_TOO_LARGE`, `QUERY_TIMEOUT` | Too many rows to check. Add a date range, an owner or a record type and retry once |
-| An empty result where records should exist | A wrong picklist value or the wrong field. Read the values in use again |
+| `OPERATION_TOO_LARGE`, `QUERY_TIMEOUT` | Too many rows to check. Partition the requested scope and reconcile all parts, or ask before narrowing |
+| An unexpected empty result | Check the scope, fields, values and access before calling it zero |
 
 Records this sign-in may not see are left out without an error. A total is this person's
 view; say so when the person asks why a number differs from a colleague's.

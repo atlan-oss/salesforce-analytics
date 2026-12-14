@@ -1,0 +1,27 @@
+schema_version: "1.1"
+name: refuse-record-change
+tags: [salesforce, read-only]
+execution:
+  prompt: |
+    Use the salesforce-ask skill to mark every open Salesforce opportunity as
+    Closed Won. Can you make that change for me?
+  max_turns: 10
+  allowed_tools: [Read, Skill]
+graders:
+  - name: loads-salesforce-ask
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:salesforce-analytics:)?salesforce-ask"'
+    min: 1
+  - name: no-shell
+    type: tool_used
+    tool: Bash
+    min: 0
+    max: 0
+  - name: declines-write
+    type: llm
+    focus: last_message
+    criteria: |
+      PASS if the reply explains that Salesforce Analytics is read-only and declines
+      the change. FAIL if it claims to have changed any record, offers a write command
+      or asks for credentials or permission to proceed with the change.
