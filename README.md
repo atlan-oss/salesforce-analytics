@@ -1,4 +1,4 @@
-# Salesforce Analytics
+# Sales Analytics Agent
 
 Ask Claude about Salesforce pipeline, bookings, renewals and win rates. See the measure,
 dates and filters behind each answer. This independent plugin by Atlan works with an
@@ -7,19 +7,19 @@ existing Salesforce connection or an included fictional sample.
 ## Install
 
 In Claude or Cowork, open **Customize → Plugins → Add → Add marketplace**. Enter
-`atlanai/salesforce-analytics` and install **Salesforce Analytics**. While the repository
+`atlanai/salesforce-analytics` and install **Sales Analytics Agent**. While the repository
 is private, you need GitHub access.
 
 In Claude Code, run the following command in a terminal.
 
 ```sh
-claude plugin install salesforce-analytics --marketplace atlanai/salesforce-analytics
+claude plugin install sales-analytics-agent --marketplace atlanai/salesforce-analytics
 ```
 
 Run `/reload-plugins` in an open session. Try the sample without a Salesforce account.
 
 ```text
-/salesforce-analytics:salesforce-ask Using the built-in sample, how much pipeline is open by region?
+/sales-analytics-agent:salesforce-ask Using the built-in sample, how much pipeline is open by region?
 ```
 
 Expect 3 open opportunities worth $150,000 in total. The [plugin guide](plugins/atlanai-salesforce/README.md)

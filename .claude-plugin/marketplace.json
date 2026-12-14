@@ -1,18 +1,18 @@
 {
   "$schema": "https://code.claude.com/schemas/marketplace.json",
   "name": "atlan-salesforce",
-  "description": "Read-only Salesforce analytics for Claude, by Atlan.",
+  "description": "Sales Analytics Agent by Atlan answers questions about Salesforce data in read-only mode.",
   "owner": {
     "name": "Atlan",
     "url": "https://atlan.com"
   },
   "metadata": {
-    "description": "Read-only Salesforce analytics for Claude, by Atlan."
+    "description": "Sales Analytics Agent by Atlan answers questions about Salesforce data in read-only mode."
   },
   "plugins": [
     {
-      "name": "salesforce-analytics",
-      "displayName": "Salesforce Analytics",
+      "name": "sales-analytics-agent",
+      "displayName": "Sales Analytics Agent",
       "description": "Ask about pipeline, bookings, renewals and win rates in Salesforce. See the fields, dates and filters behind each answer. Try the built-in sample or use your existing connection for read-only queries.",
       "author": {
         "name": "Atlan",

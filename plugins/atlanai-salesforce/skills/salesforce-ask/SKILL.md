@@ -1,9 +1,9 @@
 ---
 name: salesforce-ask
-description: "Use Salesforce Analytics to answer questions from a live org or the built-in sample. Use for Salesforce pipeline, bookings, renewals, win rates, funnel or activity by owner, stage or period. Not for record edits or warehouse data (analytics-ask)."
+description: "Ask Sales Analytics Agent about a live Salesforce org or the built-in sample. Use for Salesforce pipeline, bookings, renewals, win rates, funnel or activity by owner, stage or period. Not for record edits or warehouse data (analytics-ask)."
 ---
 
-# Salesforce Analytics
+# Sales Analytics Agent
 
 Read [conventions](references/conventions.md) before starting. Use only the source the
 person requests. Decline record changes without doing a lookup. With no question, ask

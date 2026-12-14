@@ -30,6 +30,20 @@ class ReleaseTests(unittest.TestCase):
             self.assertTrue(readme.startswith(f"# {manifest['displayName']}\n"))
             self.assertIn(f"claude plugin install {manifest['name']} --marketplace {repo}", readme)
             self.assertIn(f"/{manifest['name']}:{check.SKILL.parent.name} ", readme)
+        package = f"{manifest['name']}@{market['name']}"
+        guide = (self.plugin / "README.md").read_text()
+        self.assertIn(f"/plugin install {package}", guide)
+        self.assertIn(f"claude plugin update {package}", guide)
+
+    def test_eval_graders_recognize_the_published_skill(self):
+        name = self.config["plugin"]["name"]
+        skill = check.SKILL.parent.name
+        for case in (build.ROOT / "evals/salesforce/cases").glob("*/case.yaml"):
+            with self.subTest(case=case.parent.name):
+                pattern = re.search(r"input_match: '([^']+)'", case.read_text())
+                self.assertIsNotNone(pattern)
+                for invocation in (skill, f"{name}:{skill}"):
+                    self.assertRegex(json.dumps({"skill": invocation}), pattern[1])
 
     def test_bad_identifiers_and_versions(self):
         for key, value in [("name", "Salesforce"), ("name", "-start"), ("name", "x" * 65),

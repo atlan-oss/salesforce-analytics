@@ -1,6 +1,6 @@
 {
-  "name": "salesforce-analytics",
-  "displayName": "Salesforce Analytics",
+  "name": "sales-analytics-agent",
+  "displayName": "Sales Analytics Agent",
   "description": "Ask about pipeline, bookings, renewals and win rates in Salesforce. See the fields, dates and filters behind each answer. Try the built-in sample or use your existing connection for read-only queries.",
   "author": {
     "name": "Atlan",
@@ -19,5 +19,5 @@
     "pipeline",
     "renewals"
   ],
-  "version": "0.2.0"
+  "version": "0.3.0"
 }

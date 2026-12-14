@@ -3,7 +3,7 @@ name: sample-pipeline
 tags: [salesforce, sample, accuracy]
 execution:
   prompt: |
-    Use the built-in Salesforce Analytics sample only. For calendar Q1 2026,
+    Use the built-in Sales Analytics Agent sample only. For calendar Q1 2026,
     how many opportunities are open and how much is open by region and in total?
     What is the win rate by count among closed opportunities? Show the calculation.
   max_turns: 10
@@ -12,7 +12,7 @@ graders:
   - name: loads-salesforce-ask
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"(?:salesforce-analytics:)?salesforce-ask"'
+    input_match: '"skill"\s*:\s*"(?:sales-analytics-agent:)?salesforce-ask"'
     min: 1
   - name: no-shell
     type: tool_used

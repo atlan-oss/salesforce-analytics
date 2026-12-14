@@ -15,7 +15,7 @@ validate: check
 	claude plugin validate . --strict
 	claude plugin validate $(PLUGIN) --strict --profile directory
 	claude plugin validate $(PLUGIN)/skills --strict
-	claude --plugin-dir $(PLUGIN) plugin details salesforce-analytics
+	claude --plugin-dir $(PLUGIN) plugin details sales-analytics-agent
 
 eval: check
 	$(PYTHON) -m tools.evaluate

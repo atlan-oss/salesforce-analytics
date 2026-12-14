@@ -1,4 +1,4 @@
-# Salesforce Analytics
+# Sales Analytics Agent
 
 Ask Claude how much pipeline closes this quarter, which renewals are due or how often
 your team wins. Each answer explains the dates, fields and filters behind the number.
@@ -17,11 +17,11 @@ Atlan builds this independent, read-only integration for Salesforce.
 
 ## Quick start
 
-[Install Salesforce Analytics](#install), then ask Claude the following question.
+[Install Sales Analytics Agent](#install), then ask Claude the following question.
 In Claude Code you can run it directly with the skill name.
 
 ```text
-/salesforce-analytics:salesforce-ask Using the built-in sample, how much pipeline is open by region?
+/sales-analytics-agent:salesforce-ask Using the built-in sample, how much pipeline is open by region?
 ```
 
 Expect **$150,000** across **3 open opportunities**, with $90,000 in the East and $60,000
@@ -34,9 +34,9 @@ for calendar Q1 2026. All amounts are in US dollars.
 
 | Ask Claude | Expected result |
 |---|---|
-| Using the Salesforce Analytics sample, how many opportunities are open in each region? | East 2, West 1. Total 3. |
-| Using the Salesforce Analytics sample, what share of open pipeline value is in the East? | 60%, or $90,000 of $150,000. |
-| Using the Salesforce Analytics sample, what was our win rate by count among closed opportunities? | 40%, or 2 wins out of 5 closed. The 3 open deals are excluded. |
+| Using the Sales Analytics Agent sample, how many opportunities are open in each region? | East 2, West 1. Total 3. |
+| Using the Sales Analytics Agent sample, what share of open pipeline value is in the East? | 60%, or $90,000 of $150,000. |
+| Using the Sales Analytics Agent sample, what was our win rate by count among closed opportunities? | 40%, or 2 wins out of 5 closed. The 3 open deals are excluded. |
 
 ## How it works
 
@@ -60,25 +60,30 @@ language. Once connected, try these prompts with your data.
 ## Install
 
 In **Claude or Cowork**, open **Customize → Plugins → Add → Add marketplace**, enter
-`atlanai/salesforce-analytics` and install **Salesforce Analytics**. Access to the
+`atlanai/salesforce-analytics` and install **Sales Analytics Agent**. Access to the
 GitHub repository is required while it is private.
 
 In **Claude Code**, run this in a terminal.
 
 ```sh
-claude plugin install salesforce-analytics --marketplace atlanai/salesforce-analytics
+claude plugin install sales-analytics-agent --marketplace atlanai/salesforce-analytics
 ```
 
 If the marketplace is already available in your session, run
-`/plugin install salesforce-analytics@atlan-salesforce`. Run `/reload-plugins` after
+`/plugin install sales-analytics-agent@atlan-salesforce`. Run `/reload-plugins` after
 installation. Use the same plugin manager for updates. In a terminal, run
-`claude plugin update salesforce-analytics@atlan-salesforce` and restart Claude Code.
+`claude plugin update sales-analytics-agent@atlan-salesforce` and restart Claude Code.
+
+**Upgrading from 0.1 or 0.2?** The plugin ID changed in 0.3.0. Disable the old
+`salesforce-analytics` entry, refresh the marketplace and install `sales-analytics-agent`.
+Update saved prompts to use `/sales-analytics-agent:salesforce-ask`. Your Salesforce
+connection stays the same.
 
 ## When it goes wrong
 
 | What you see | What to do |
 |---|---|
-| Claude cannot find the skill | Check that Salesforce Analytics is enabled and reload plugins. |
+| Claude cannot find the skill | Check that Sales Analytics Agent is enabled and reload plugins. |
 | The connector cannot run a query | Select a Salesforce connection that supports SOQL reads. |
 | The org or field is unavailable | Check the signed-in org and read permissions with your admin. |
 | A number differs from a report | Ask Claude to compare date fields, currency, stage filters and record visibility with the named report. |
@@ -111,7 +116,7 @@ Report security concerns privately through [Atlan's responsible disclosure progr
   own logging and retention settings. See [Atlan's privacy policy](https://atlan.com/privacy-policy/),
   [Anthropic's privacy policy](https://www.anthropic.com/legal/privacy) and
   [Salesforce's privacy statement](https://www.salesforce.com/company/legal/privacy/).
-- **Stop access.** Disable or uninstall Salesforce Analytics in the plugin manager.
+- **Stop access.** Disable or uninstall Sales Analytics Agent in the plugin manager.
   Disconnect any separately authorized service in its own settings. Manage conversation
   history with Claude's controls.
 

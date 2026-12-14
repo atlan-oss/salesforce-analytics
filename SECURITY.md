@@ -7,6 +7,6 @@ Include the affected component, plugin and host versions, the impact and steps t
 reproduce using synthetic data. Leave out customer details, identifiers, credentials,
 private logs and screenshots containing business data.
 
-This policy covers the latest release of Salesforce Analytics, including its skill,
+This policy covers the latest release of Sales Analytics Agent, including its skill,
 bundled references, manifests and packaging tools. Report any unexpected write,
 connection, disclosure or request for credentials through the same private channel.

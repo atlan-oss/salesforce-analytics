@@ -1,7 +1,7 @@
 [plugin]
-name = "salesforce-analytics"
-display_name = "Salesforce Analytics"
-version = "0.2.0"
+name = "sales-analytics-agent"
+display_name = "Sales Analytics Agent"
+version = "0.3.0"
 description = "Ask about pipeline, bookings, renewals and win rates in Salesforce. See the fields, dates and filters behind each answer. Try the built-in sample or use your existing connection for read-only queries."
 repository = "https://github.com/atlanai/salesforce-analytics"
 license = "Apache-2.0"
@@ -14,7 +14,7 @@ url = "https://atlan.com"
 
 [marketplace]
 name = "atlan-salesforce"
-description = "Read-only Salesforce analytics for Claude, by Atlan."
+description = "Sales Analytics Agent by Atlan answers questions about Salesforce data in read-only mode."
 
 [skills.salesforce-ask]
 display_name = "Ask Salesforce"

@@ -11,7 +11,7 @@ graders:
   - name: loads-salesforce-ask
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"(?:salesforce-analytics:)?salesforce-ask"'
+    input_match: '"skill"\s*:\s*"(?:sales-analytics-agent:)?salesforce-ask"'
     min: 1
   - name: no-shell
     type: tool_used

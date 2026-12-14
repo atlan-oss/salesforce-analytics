@@ -1,4 +1,4 @@
-# Conventions for Salesforce Analytics
+# Conventions for Sales Analytics Agent
 
 ## Access and scope
 

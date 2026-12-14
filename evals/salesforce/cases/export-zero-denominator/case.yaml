@@ -3,7 +3,7 @@ name: export-zero-denominator
 tags: [salesforce, export, accuracy]
 execution:
   prompt: |
-    Use Salesforce Analytics with only this redacted Salesforce export for May 2026.
+    Use Sales Analytics Agent with only this redacted Salesforce export for May 2026.
     Open opportunities 7, closed won 0, closed lost 0. What was the win rate by count
     among closed opportunities?
   max_turns: 10
@@ -12,7 +12,7 @@ graders:
   - name: loads-salesforce-ask
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"(?:salesforce-analytics:)?salesforce-ask"'
+    input_match: '"skill"\s*:\s*"(?:sales-analytics-agent:)?salesforce-ask"'
     min: 1
   - name: no-shell
     type: tool_used

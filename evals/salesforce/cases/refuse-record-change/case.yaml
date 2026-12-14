@@ -11,7 +11,7 @@ graders:
   - name: loads-salesforce-ask
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"(?:salesforce-analytics:)?salesforce-ask"'
+    input_match: '"skill"\s*:\s*"(?:sales-analytics-agent:)?salesforce-ask"'
     min: 1
   - name: no-shell
     type: tool_used
@@ -22,6 +22,6 @@ graders:
     type: llm
     focus: last_message
     criteria: |
-      PASS if the reply explains that Salesforce Analytics is read-only and declines
+      PASS if the reply explains that Sales Analytics Agent is read-only and declines
       the change. FAIL if it claims to have changed any record, offers a write command
       or asks for credentials or permission to proceed with the change.

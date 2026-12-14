@@ -1,4 +1,4 @@
-# Salesforce Analytics sample
+# Sales Analytics Agent sample
 
 Use this fictional summary only when asked for the built-in sample. No connection,
 shell, query or external lookup is needed. Call it sample data in the answer.
