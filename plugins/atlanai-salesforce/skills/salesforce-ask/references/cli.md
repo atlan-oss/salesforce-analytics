@@ -1,25 +1,81 @@
-# The Salesforce CLI
+# Salesforce CLI
 
-Use only an existing signed-in `sf` CLI that the user selected for this org. Apply the
-[access rules](conventions.md). Do not run login, configuration or diagnostic commands.
+Use only when the user selects this route. Follow [guided setup](onboarding.md)
+and the [access rules](conventions.md). If the user says the CLI is missing,
+give only the installer step below and wait for **ready**. Otherwise, if
+there is no local shell tool, stop here.
+Say only “I can’t use the CLI in this chat. Open Claude Code on the computer
+with Salesforce CLI and ask [pending question] using the CLI.” Never provide
+commands for a disabled or denied shell. Do not claim to have tested access.
 
-## Check the target at step 2
+With a local shell, ask **Sign in with your browser** or
+**Use an existing alias** unless already clear. Stop for that choice. A new
+user needs no alias knowledge. For an existing sign-in, ask for just the intended org alias
+in Claude. Skip setup and verify it. Never list accounts or use the default.
 
-Confirm the intended target before reading anything. If it is unclear, ask for the org
-alias. Keep a validated alias as a separate `--target-org` argument on every call.
-Do not accept flags, URLs or shell syntax as an alias. Example for a synthetic alias:
+## Sign in
 
-    sf data query --target-org example-org --json -q "SELECT Id FROM Organization"
+For a new sign-in in Claude Code, check availability with `sf --version` only,
+if the shell is available. If missing, link to the
+[Salesforce CLI installer](https://developer.salesforce.com/docs/platform/sfdx-setup/guide/sfdx-setup-install-cli.html).
+Let the user install it and reopen their terminal if needed. On **ready**
+check availability again. If the host has no shell, stop as above.
+Do not install software. Stop on a blocked shell. Never give a workaround.
 
-When the user also authorized a connector, compare the org ID through both routes
-and confirm that the same sign-in is in use before combining results. Never display
-the ID. Stop if the targets differ or the check fails.
+Ask **Production or sandbox?** if unknown. Propose a fresh alias like
+`review-7b34ac19`, with a different eight-character lowercase hex suffix each
+time. Aliases are global. Ask for confirmation in one short prompt, e.g.
 
-Run only one command per call. Pass each argument separately. If a shell is required,
-quote every argument for that shell after validating identifiers and escaping SOQL
-values. Never insert user or record text into shell code. No pipes, redirects, files,
-scripts, extra commands or user-supplied flags. Only use `sf data query` with a read-only
-`SELECT` or the fixed report metadata GET below.
+> **Start sandbox sign-in as [alias]?** Confirm this label is unused.
+> Salesforce CLI saves access on this computer. It may have broader rights.
+> I’ll only read data and leave your default org unchanged.
+> **Start** · **Cancel**
+
+If taken, propose another alias. Never overwrite an existing alias. Before
+starting, tell the user to check the org and finish sign-in in their browser.
+After explicit approval replace ALIAS with exactly the confirmed fresh label
+matching `^review-[a-f0-9]{8}$`. Use only the matching command. In a POSIX shell
+suppress both login streams as shown so only exit status is used. No JSON login.
+
+Production
+
+    sf org login web --instance-url https://login.salesforce.com --alias ALIAS >/dev/null 2>&1
+
+Sandbox
+
+    sf org login web --instance-url https://test.salesforce.com --alias ALIAS >/dev/null 2>&1
+
+If a POSIX shell is unavailable, stop before login. Never ask for output.
+If login fails or times out, check whether the browser step finished.
+Stop on cancellation. If My Domain is required, have the
+user sign in through their approved company domain in the browser or select
+an existing approved alias. Never accept URLs as shell input.
+
+## Verify and read
+
+After CLI login ask the user to confirm the intended org with **ready** and follow
+[verify and resume](onboarding.md#verify-and-resume). For pipeline access use
+
+    sf data query --target-org ALIAS --json --query 'SELECT Id FROM Opportunity WHERE Id = null LIMIT 1'
+
+If the shell is unavailable, say you cannot verify CLI access here. Keep the
+question for a session with command access. Never interpret pasted login
+output, an alias or an unverified sign-in as access.
+
+Every existing alias must fully match `[A-Za-z][A-Za-z0-9_-]{0,39}`. Reject
+other input before use, including flags, usernames, URLs, whitespace or shell
+syntax. Ask for just a safe alias. Pass it as a separate `--target-org` argument
+on **every** read. Never combine data from multiple connections.
+
+Run one command per call. Pass arguments separately. For shell reads, quote
+each argument safely after validation. Never insert raw user or record text
+into a command. No pipes, scripts, redirects on reads or extra commands. No
+org display, auth list, diagnostic or configuration commands. Outside sign-in
+and availability, use only `sf data query` with a read-only `SELECT` or the
+fixed report metadata GET below.
+
+See [browser login](https://developer.salesforce.com/docs/platform/salesforce-cli-reference/guide/cli_reference_org_login_web.html)
+and [data queries](https://developer.salesforce.com/docs/platform/salesforce-cli-reference/guide/cli_reference_data_query.html).
 
 ## Relevant metadata at step 3
 

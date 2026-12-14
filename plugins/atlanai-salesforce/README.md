@@ -12,7 +12,8 @@ Code, or ask Claude **“Help me prepare for my Salesforce pipeline review.”**
 | Choose | What happens |
 |---|---|
 | **1. Try a sample** | Walk through a fictional quarter with three open deals. No Salesforce sign-in needed. |
-| **2. Use my Salesforce** | Check open deals due this fiscal quarter by owner with your existing read access. |
+| **2. Use my Salesforce** | Check open deals due this fiscal quarter by owner. If needed, Claude guides you through sign-in. |
+| **3. Use a CSV** | Attach or paste a redacted export. No connection required. |
 
 Already have a question? Ask it directly. In Claude Code, try the following.
 
@@ -50,19 +51,61 @@ to check the math.
 | Exclude renewals. How much is open now? | $95,000 across 2 deals. Removing Maple reduces the total by $55,000. |
 | Using the original sample, what was the win rate by count? | 40%, or 2 wins out of 5 closed. The 3 open deals are excluded. |
 
-## Use your Salesforce data
+## Connect Salesforce
 
-Ask **“Switch to my Salesforce. Show open deals closing this fiscal quarter by owner.”**
-Claude starts fresh with your org's dates and definitions. The sample amounts stay
-in the example. If you need to connect, finish sign-in and say **retry** in the same
-conversation to resume your question.
+Ask **“Show open deals closing this fiscal quarter by owner.”** If you have a
+working Salesforce connection, Claude uses it. Otherwise, choose a path below.
+Use the on-screen choices or reply in words. You can also start with
+**“Connect Salesforce through MCP”** or **“Help me sign in with Salesforce CLI.”**
 
-Use a Salesforce connection in Claude that can query opportunities with read access.
-For setup, see [Salesforce's Claude setup guide](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/claude.html)
-and [SObject Reads](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-reads.html).
-You can also choose a signed-in Salesforce CLI (`sf`) in Claude Code or Atlan Trident
-for shared definitions or Salesforce access. The sample and direct connection work
-without an Atlan account.
+### Salesforce connector (MCP)
+
+1. Choose **Production** for real work or **Sandbox** for testing. Select
+   **Start** to request the [SObject Reads](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-reads.html)
+   form. The connector can read objects your Salesforce account can access.
+2. Open the form from Claude Code's command result. Check the name and address.
+   If automatic setup is unavailable, Claude provides both values to enter in
+   [Claude Connectors](https://claude.ai/customize/connectors). Use the same Claude account.
+3. For a new custom connector, enter your registered public client ID only in
+   Claude's OAuth form. Select **Connect** and sign in to the intended Salesforce org.
+   For missing registration, ask your Salesforce admin to follow the
+   [setup guide](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/setup-overview.html)
+   and [Claude instructions](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/claude.html).
+4. In Claude Code type `/reload-plugins`, then **ready** in the same chat.
+   [Claude Code connector setup](https://code.claude.com/docs/en/mcp#add-a-connector-from-your-terminal)
+   explains account support and Owner approval.
+
+### Salesforce CLI on your computer
+
+1. Use Claude Code with local command access. New sign-ins need a POSIX shell
+   such as Bash or Zsh. Pick **Use an existing alias** and
+   enter the alias directly, or **Sign in with your browser** for a new connection.
+2. For a new sign-in choose production or sandbox. Check the proposed label is
+   unused. **Start** opens [Salesforce sign-in](https://developer.salesforce.com/docs/platform/salesforce-cli-reference/guide/cli_reference_org_login_web.html)
+   in your browser. The CLI saves access on your computer and can have broader
+   permissions. This plugin only reads Salesforce data and leaves the default org alone.
+3. Complete sign-in and confirm the intended org with **ready** in the same chat.
+
+Keep passwords, keys, verification codes and sign-in links out of chat.
+For either route, Claude checks read access without retrieving a deal, then
+resumes your question with fresh data. Say **cancel** to stop setup. You can
+also choose an existing Atlan Trident connection for shared definitions or
+Salesforce access. The direct routes and sample work without an Atlan account.
+
+## Use a redacted CSV
+
+Choose **Use a CSV** and attach or paste just the fields you need. Remove names,
+IDs, contact details and notes. For example, ask **“How much is open by owner
+in Q1 2026 in USD?”** with these fictional rows.
+
+```csv
+Owner,Open deals,Open amount
+Rep A,3,84000
+Rep B,2,41000
+```
+
+Expect **Your figures · CSV** with **$125,000 across 5 deals**. If attachments
+are unavailable, paste the summary rows directly.
 
 ## How it works
 
@@ -114,7 +157,10 @@ connection stays the same.
 | What you see | What to do |
 |---|---|
 | Claude cannot find the skill | Check that Sales Analytics Agent is enabled and reload plugins. |
-| Claude cannot see the pipeline | Connect Salesforce with read access to opportunities and say **retry**. |
+| Claude cannot see the pipeline | Say **Connect Salesforce** and choose the connector or CLI. |
+| The connector is missing after sign-in | Type `/reload-plugins`, then check `/mcp` in Claude Code. |
+| A Claude Owner must approve the connector | Ask the Owner to make Salesforce SObject Reads available. |
+| Salesforce CLI is missing | Follow the [Salesforce installer guide](https://developer.salesforce.com/docs/platform/sfdx-setup/guide/sfdx-setup-install-cli.html), then reply **ready**. |
 | The org or field is unavailable | Check the signed-in org and read permissions with your admin. |
 | A number differs from a report | Ask Claude to compare date fields, currency, stage filters and record visibility with the named report. |
 | Last week’s pipeline is missing | Ask whether a snapshot or tracked history covers that date. Today's records alone cannot reconstruct it. |
@@ -130,6 +176,10 @@ Report security concerns privately through [Atlan's responsible disclosure progr
 - **Runs.** The plugin contains instructions and a sample. It adds no server, hooks,
   background jobs, executable helpers, downloads or telemetry. Installation grants
   no Salesforce permissions. For the sample, Claude reads the bundled files only.
+  Setup can start an approved form or sign-in. Cancelling stops the conversation
+  step. It does not revoke existing access or undo a completed sign-in.
+- **CSV.** A supplied export enters your Claude conversation. Send only redacted
+  data you are allowed to share. Claude uses it separately from live or sample data.
 - **Reads.** For live questions Claude sends read-only queries to the selected Salesforce
   connection. They may contain requested filters and return aggregates, field and stage
   definitions, relevant report metadata and the limited records needed for a list or
@@ -147,7 +197,7 @@ Report security concerns privately through [Atlan's responsible disclosure progr
   [Anthropic's privacy policy](https://www.anthropic.com/legal/privacy) and
   [Salesforce's privacy statement](https://www.salesforce.com/company/legal/privacy/).
 - **Stop access.** Disable or uninstall Sales Analytics Agent in the plugin manager.
-  Disconnect any separately authorized service in its own settings. Manage conversation
+  Manage saved CLI access in Salesforce CLI and connector access in Claude. Manage conversation
   history with Claude's controls.
 
 ## Source

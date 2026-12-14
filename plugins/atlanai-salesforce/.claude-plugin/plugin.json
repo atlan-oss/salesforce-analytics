@@ -1,7 +1,7 @@
 {
   "name": "sales-analytics-agent",
   "displayName": "Sales Analytics Agent",
-  "description": "Prepare for a Salesforce pipeline review. See what's open, what changed and which deal to discuss first. Try a fictional quarter or ask about bookings, renewals and win rates with read-only Salesforce access.",
+  "description": "Prepare for a Salesforce pipeline review. See what's open, what changed and which deal to discuss first. Connect with Salesforce MCP or CLI, try a sample or use a redacted CSV. Analysis is read-only.",
   "author": {
     "name": "Atlan",
     "url": "https://atlan.com"
@@ -19,5 +19,5 @@
     "pipeline",
     "renewals"
   ],
-  "version": "0.4.0"
+  "version": "0.5.0"
 }

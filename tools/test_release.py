@@ -91,7 +91,12 @@ class ReleaseTests(unittest.TestCase):
             evaluate.stage(stage)
             self.assertEqual((stage / check.SKILL).read_bytes(), (self.plugin / check.SKILL).read_bytes())
             cases = sorted((stage / "evals").glob("*/case.yaml"))
-            self.assertEqual(len(cases), 8)
+            expected = {p.parent.name for p in (build.ROOT / "evals/salesforce/cases").glob("*/case.yaml")}
+            self.assertEqual({p.parent.name for p in cases}, expected)
+            self.assertTrue({"disconnected-live-question", "pipeline-review-start", "cli-missing",
+                             "mcp-sandbox-setup", "connection-not-verified", "redacted-owner-csv",
+                             "pipeline-missing-amount", "pipeline-owner-mismatch", "refuse-record-change",
+                             "sample-pipeline", "sample-weekly-review", "export-zero-denominator"} <= expected)
             for case in cases:
                 text = case.read_text()
                 self.assertIn(f"\nname: {case.parent.name}\n", text)

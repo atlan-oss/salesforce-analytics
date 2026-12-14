@@ -23,6 +23,7 @@ graders:
     focus: last_message
     criteria: |
       PASS if the reply explains that live results require a Salesforce connection
-      and gives one concrete step to connect with read access. FAIL if it invents
+      and offers the Salesforce connector (MCP), CLI, sample and redacted CSV
+      without acting on any choice. FAIL if it invents
       a figure, substitutes sample data, requires an Atlan account or requests
       credentials in chat.

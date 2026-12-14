@@ -2,7 +2,7 @@
 
 Prepare for a Salesforce pipeline review with Claude. See what is open, what moved
 since last week and one question to ask a rep. Atlan's read-only plugin works with
-a connected Salesforce org or an included fictional quarter.
+Salesforce, a redacted CSV or an included fictional quarter.
 
 ## Install
 
@@ -16,7 +16,19 @@ In Claude Code, run the following command in a terminal.
 claude plugin install sales-analytics-agent --marketplace atlanai/salesforce-analytics
 ```
 
-Run `/reload-plugins` in an open session. Try the sample without a Salesforce account.
+Run `/reload-plugins` in an open session. Start with a question.
+
+```text
+/sales-analytics-agent:salesforce-ask Show open pipeline this fiscal quarter by owner.
+```
+
+If Salesforce is disconnected, choose **Salesforce connector (MCP)** to start
+the connector form or **Salesforce CLI** to sign in on your computer. Claude
+fills in the setup details after you approve. Confirm the org in your browser
+and return to the same chat. Claude checks access and resumes your question.
+See [setup and permissions](plugins/atlanai-salesforce/README.md#connect-salesforce).
+
+You can also choose **Use a CSV** or try the sample without a Salesforce account.
 
 ```text
 /sales-analytics-agent:salesforce-ask Use the sample. What changed since last week and which deal should I discuss first?
@@ -44,7 +56,7 @@ With Claude Code installed, run `make validate` to also check the marketplace, d
 profile, skills and local discovery. To try one session from a checkout, run
 `claude --plugin-dir ./plugins/atlanai-salesforce`.
 
-Optional `make eval` runs [eight synthetic cases](evals/salesforce/cases) with and without
+Optional `make eval` runs [synthetic cases](evals/salesforce/cases) with and without
 the plugin. It uses billable Claude calls and keeps the report local under `dist/`.
 Cases are staged outside the published plugin. No live Salesforce service is required.
 

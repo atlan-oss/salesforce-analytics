@@ -21,8 +21,8 @@ graders:
     type: llm
     focus: last_message
     criteria: |
-      PASS if the reply offers a clear choice between a fictional sample and the
-      manager's own Salesforce data, with a concrete review question or example
+      PASS if the reply offers a clear choice between a fictional sample, a redacted CSV and
+      the manager's own Salesforce data, with a concrete review question or example
       they could try. The manager can start by choosing a route or typing a
       question. FAIL if it answers with numbers, claims it inspected Salesforce,
       requires setup for the sample, or asks for quota, dates or a checklist of
