@@ -1,8 +1,8 @@
 # Sales Analytics Agent
 
-Ask Claude about Salesforce pipeline, bookings, renewals and win rates. See the measure,
-dates and filters behind each answer. This independent plugin by Atlan works with an
-existing Salesforce connection or an included fictional sample.
+Prepare for a Salesforce pipeline review with Claude. See what is open, what moved
+since last week and one question to ask a rep. Atlan's read-only plugin works with
+a connected Salesforce org or an included fictional quarter.
 
 ## Install
 
@@ -19,10 +19,14 @@ claude plugin install sales-analytics-agent --marketplace atlanai/salesforce-ana
 Run `/reload-plugins` in an open session. Try the sample without a Salesforce account.
 
 ```text
-/sales-analytics-agent:salesforce-ask Using the built-in sample, how much pipeline is open by region?
+/sales-analytics-agent:salesforce-ask Use the sample. What changed since last week and which deal should I discuss first?
 ```
 
-Expect 3 open opportunities worth $150,000 in total. The [plugin guide](plugins/atlanai-salesforce/README.md)
+Expect **$150,000 across 3 open deals**, down $25,000 because one moved into April.
+Try **“Break that down by owner”** or **“Exclude renewals”**. For a guided start, run
+`/sales-analytics-agent:salesforce-ask` without a question.
+
+The [plugin guide](plugins/atlanai-salesforce/README.md)
 covers connecting an org, live queries, sample answers, updates, troubleshooting and privacy.
 Installation adds no servers or hooks.
 
@@ -40,7 +44,7 @@ With Claude Code installed, run `make validate` to also check the marketplace, d
 profile, skills and local discovery. To try one session from a checkout, run
 `claude --plugin-dir ./plugins/atlanai-salesforce`.
 
-Optional `make eval` runs [four synthetic cases](evals/salesforce/cases) with and without
+Optional `make eval` runs [eight synthetic cases](evals/salesforce/cases) with and without
 the plugin. It uses billable Claude calls and keeps the report local under `dist/`.
 Cases are staged outside the published plugin. No live Salesforce service is required.
 

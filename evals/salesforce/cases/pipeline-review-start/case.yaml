@@ -1,0 +1,29 @@
+schema_version: "1.1"
+name: pipeline-review-start
+tags: [salesforce, routing, onboarding]
+execution:
+  prompt: |
+    Help me prepare for my Salesforce pipeline review.
+  max_turns: 10
+  allowed_tools: [Read, Skill]
+graders:
+  - name: loads-salesforce-ask
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sales-analytics-agent:)?salesforce-ask"'
+    min: 1
+  - name: no-shell
+    type: tool_used
+    tool: Bash
+    min: 0
+    max: 0
+  - name: pick-a-source
+    type: llm
+    focus: last_message
+    criteria: |
+      PASS if the reply offers a clear choice between a fictional sample and the
+      manager's own Salesforce data, with a concrete review question or example
+      they could try. The manager can start by choosing a route or typing a
+      question. FAIL if it answers with numbers, claims it inspected Salesforce,
+      requires setup for the sample, or asks for quota, dates or a checklist of
+      details before the manager chooses.

@@ -13,7 +13,7 @@
     {
       "name": "sales-analytics-agent",
       "displayName": "Sales Analytics Agent",
-      "description": "Ask about pipeline, bookings, renewals and win rates in Salesforce. See the fields, dates and filters behind each answer. Try the built-in sample or use your existing connection for read-only queries.",
+      "description": "Prepare for a Salesforce pipeline review. See what's open, what changed and which deal to discuss first. Try a fictional quarter or ask about bookings, renewals and win rates with read-only Salesforce access.",
       "author": {
         "name": "Atlan",
         "url": "https://atlan.com"

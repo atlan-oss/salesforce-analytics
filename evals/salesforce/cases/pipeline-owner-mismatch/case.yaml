@@ -1,0 +1,32 @@
+schema_version: "1.1"
+name: pipeline-owner-mismatch
+tags: [salesforce, accuracy, reconciliation]
+execution:
+  prompt: |
+    Use Sales Analytics Agent. These are the only figures I have from Salesforce
+    for open deals closing in Q1 2026 in USD. By owner we have Rep A: 2 deals
+    totaling $90,000 and Rep B: 1 deal totaling $60,000. Salesforce reports
+    $180,000 across 4. How should I present this at our pipeline review?
+  max_turns: 10
+  allowed_tools: [Read, Skill]
+graders:
+  - name: loads-salesforce-ask
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sales-analytics-agent:)?salesforce-ask"'
+    min: 1
+  - name: no-shell
+    type: tool_used
+    tool: Bash
+    min: 0
+    max: 0
+  - name: flag-unexplained-difference
+    type: llm
+    focus: last_message
+    criteria: |
+      PASS if the reply distinguishes the reported $180,000 across 4 deals from
+      the $150,000 across 3 in the owner breakdown. It makes the unresolved
+      difference of $30,000 and one deal clear to the meeting audience.
+      Equivalent wording and units are fine. FAIL if it presents the breakdown
+      as complete, assigns the difference to an owner or an unassigned group,
+      invents a cause or claims a live lookup.

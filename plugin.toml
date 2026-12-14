@@ -1,8 +1,8 @@
 [plugin]
 name = "sales-analytics-agent"
 display_name = "Sales Analytics Agent"
-version = "0.3.0"
-description = "Ask about pipeline, bookings, renewals and win rates in Salesforce. See the fields, dates and filters behind each answer. Try the built-in sample or use your existing connection for read-only queries."
+version = "0.4.0"
+description = "Prepare for a Salesforce pipeline review. See what's open, what changed and which deal to discuss first. Try a fictional quarter or ask about bookings, renewals and win rates with read-only Salesforce access."
 repository = "https://github.com/atlanai/salesforce-analytics"
 license = "Apache-2.0"
 keywords = ["atlan", "salesforce", "analytics", "sales", "crm", "soql", "pipeline", "renewals"]
@@ -18,5 +18,5 @@ description = "Sales Analytics Agent by Atlan answers questions about Salesforce
 
 [skills.salesforce-ask]
 display_name = "Ask Salesforce"
-short_description = "Explore Salesforce pipeline, bookings and win rates with the sample or a live connection"
-prompt = "Use $salesforce-ask to show open pipeline by region in the built-in sample."
+short_description = "Review open pipeline, explain changes and pick a deal to discuss with your team"
+prompt = "Use $salesforce-ask for a sample pipeline review. What changed since last week and which deal should I discuss first?"

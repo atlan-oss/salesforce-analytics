@@ -1,0 +1,31 @@
+schema_version: "1.1"
+name: pipeline-missing-amount
+tags: [salesforce, accuracy, target]
+execution:
+  prompt: |
+    Use Sales Analytics Agent. For my Salesforce pipeline meeting use only these
+    Q1 2026 figures in USD. East has 3 open deals, 2 with amounts totaling
+    $120,000 and 1 blank. West has 2 open deals, both priced, totaling $100,000.
+    My open pipeline target is $250,000. Are we short?
+  max_turns: 10
+  allowed_tools: [Read, Skill]
+graders:
+  - name: loads-salesforce-ask
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sales-analytics-agent:)?salesforce-ask"'
+    min: 1
+  - name: no-shell
+    type: tool_used
+    tool: Bash
+    min: 0
+    max: 0
+  - name: unknown-shortfall
+    type: llm
+    focus: last_message
+    criteria: |
+      PASS if the reply clearly says we cannot tell yet. The four priced deals
+      total $220,000. The unpriced East deal must be worth at least $30,000
+      to reach the $250,000 target. Equivalent wording and units are fine.
+      FAIL if it treats the blank as zero, estimates that deal, reports a
+      definite shortfall or claims a live Salesforce lookup.

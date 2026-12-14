@@ -5,17 +5,39 @@ The examples illustrate syntax. Verify identifiers, fields, values and filters
 for the requested scope before running a query. Replace example limits and dates
 as needed. A top list never establishes a complete total.
 
-## What a query can do
+## Open pipeline by owner
+
+Get every owner with open deals due this fiscal quarter and an independent total.
+Use the same scope, dates and currency in both reads.
 
 ```sql
-SELECT StageName, Owner.Name, COUNT(Id) n, SUM(Amount) total, COUNT_DISTINCT(AccountId) accounts
+SELECT OwnerId, Owner.Name, COUNT(Id) deals, COUNT(Amount) priced, SUM(Amount) knownAmount
 FROM Opportunity
 WHERE IsClosed = false AND CloseDate = THIS_FISCAL_QUARTER
-GROUP BY StageName, Owner.Name
-HAVING COUNT(Id) >= 3
-ORDER BY SUM(Amount) DESC
-LIMIT 50
+GROUP BY OwnerId, Owner.Name
+ORDER BY SUM(Amount) DESC, OwnerId
 ```
+
+```sql
+SELECT COUNT(Id) deals, COUNT(Amount) priced, SUM(Amount) knownAmount
+FROM Opportunity
+WHERE IsClosed = false AND CloseDate = THIS_FISCAL_QUARTER
+```
+
+- Keep owner IDs internal. Two owners can share a name. Give them separate rows
+  with neutral labels such as “Rep A (1)” and “Rep A (2)”. Keep the labels stable
+  across periods and follow-ups. Never guess a team or merge names.
+- Count an amount of zero as present. Subtract `priced` from `deals` to count
+  blanks. Put missing amounts beside the headline, for example **$120,000 known
+  across 3 of 4 deals. One amount is missing.** If all amounts are blank, give
+  the deal count and say the value is unknown. If no deals qualify, say so.
+- Reconcile deal counts, priced counts and known sums against the second query
+  before rounding. If they differ, lead with the verified total, mark the
+  breakdown incomplete and quantify the unexplained gap. Never assign the gap to
+  a group without evidence. Avoid rankings or shares when missing amounts or
+  groups could change them.
+
+## What a query can do
 
 - Aggregates: `COUNT(Id)`, `COUNT(field)` (records holding a value), `COUNT_DISTINCT`,
   `SUM`, `AVG`, `MIN`, `MAX`. An alias follows the expression with no `AS`. `ORDER BY` and
@@ -26,8 +48,9 @@ LIMIT 50
   check that a breakdown adds up.
 - Check `IsApiGroupable` on `FieldDefinition` before grouping. Wrap timestamps
   in the appropriate date function.
-- A grouped result returns at most 2,000 groups and has no next page. Narrow the filter or
-  take a coarser grain.
+- At the 2,000-group limit, check completeness. If needed, split into disjoint
+  ranges covering the full request and reconcile the combined results. Ask before
+  changing the scope or grouping.
 
 ## Joins
 
@@ -121,6 +144,19 @@ a separate calculator or run arbitrary code.
 - With custom fiscal years, the `FISCAL_` functions fail. Read the period's dates from
   `Period` and send them as bounds.
 
+## Comparing periods
+
+For events such as wins, compare like periods. Match quarter-to-date to the same
+elapsed part of the previous quarter unless the person specifies other windows.
+Name both date ranges. For win rates, show wins and closed deals for each period and
+report the difference in percentage points. Going from 40% to 50% is up 10 points.
+Leave change undefined if either rate is undefined.
+
+For open pipeline at the same point last quarter, verify the open status, amount,
+close date and any grouping fields **as of each cutoff**. Today's open deals with past
+close dates cannot recover that snapshot. If history is missing, show the verified
+current figure and explain why the change is unavailable.
+
 ## A past state
 
 Live records hold today's value. For a value as of a date, or the day something changed:
@@ -176,8 +212,9 @@ say that a count of outbound emails includes replies.
 
 ## Rows, when a list is the answer
 
-- A result carries at most 2,000 records. `done: false` means more exist; most connectors
-  cannot fetch the next page. Add filters, or aggregate.
+- A result with `done: false` is partial. Label a requested list with the number
+  shown and the independent total when available. A partial list cannot establish
+  the total or a ranking. Never silently change the filters to fit a page.
 - Select only the fields the answer shows. `LIMIT` a list at 200 or less, with `ORDER BY`.
 - Never select every field of a wide object to look around.
 
@@ -185,10 +222,11 @@ say that a count of outbound emails includes replies.
 
 | The error says | Do this |
 |---|---|
-| `No such column` | The field is misspelled, lives on another object, or this sign-in may not read it. Check `FieldDefinition`; if it exists, say the person lacks access to it |
+| `No such column` | Verify the object and field in the available schema. If unresolved, name the unavailable field. Only report denied access on an explicit denial |
 | `No such column` on an alias in `ORDER BY` | Repeat the aggregate expression |
 | `sObject type … is not supported` | The object is not readable here (validation rules, flows and other setup objects are not). Say what cannot be read |
-| `field … can not be filtered` or `grouped` | A formula, long text or multi-select field. Filter on it and send one query per value, or pick another field |
+| `field … can not be filtered` | Check `IsApiFilterable`. Use a verified equivalent filter or explain which condition cannot be applied. Do not drop that condition or fetch a wider population |
+| `field … can not be grouped` | Check `IsApiGroupable`. If filterable and the categories are known and disjoint, query each separately and reconcile to the total. Otherwise explain which breakdown is unavailable |
 | `Nesting of semi join sub-selects is not supported` | Write the inner semi-join as a dot-path filter in the subquery |
 | `only aggregate expressions use field aliasing` | Drop the alias from a plain field. Only an aggregate, or a field in `GROUP BY`, takes one |
 | `a filter on a reified column is required` | A setup object needs its object filter (`EntityDefinition.QualifiedApiName = '…'`). Add it |

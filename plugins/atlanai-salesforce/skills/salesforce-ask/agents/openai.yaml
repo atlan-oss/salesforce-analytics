@@ -1,4 +1,4 @@
 interface:
   display_name: "Ask Salesforce"
-  short_description: "Explore Salesforce pipeline, bookings and win rates with the sample or a live connection"
-  default_prompt: "Use $salesforce-ask to show open pipeline by region in the built-in sample."
+  short_description: "Review open pipeline, explain changes and pick a deal to discuss with your team"
+  default_prompt: "Use $salesforce-ask for a sample pipeline review. What changed since last week and which deal should I discuss first?"

@@ -64,13 +64,34 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn(f"{counts['East'][1] / amount:.0%}, or ${counts['East'][1]:,} of ${amount:,}", readme)
         self.assertIn(f"{won / (won + lost):.0%}, or {won} wins out of {won + lost} closed", readme)
 
+    def test_meeting_brief_matches_both_snapshots(self):
+        sample = (self.plugin / check.SKILL.parent / "references/sample.md").read_text()
+        rows = [[part.strip() for part in line.strip("|").split("|")]
+                for line in sample.splitlines() if line.startswith("| ")]
+        deals = [r for r in rows if len(r) == 7 and r[3].isdigit()]
+        snapshots = {r[0]: tuple(map(int, r[1:])) for r in rows if r[0].startswith("Mar ")}
+        self.assertEqual(len(deals), 3)
+        self.assertEqual(len({d[0] for d in deals}), len(deals))
+        east, west = (sum(int(d[3]) for d in deals if d[2] == region) for region in ("East", "West"))
+        self.assertEqual(snapshots["Mar 24"], (east, west, east + west, len(deals)))
+        self.assertEqual(snapshots["Mar 17"], (east + 25000, west, east + west + 25000, 4))
+        renewal, = [int(d[3]) for d in deals if d[0] == "Maple renewal"]
+        self.assertEqual([snapshots[k][2] - renewal for k in ("Mar 17", "Mar 24")], [120000, 95000])
+        largest = max(deals, key=lambda d: int(d[3]))
+        self.assertEqual(largest, ["Cedar expansion", "Kai", "West", "60000",
+                                   "Negotiation", "Mar 27", "None recorded"])
+        for text in (sample, (self.plugin / "README.md").read_text()):
+            self.assertIn(f"${east + west:,} open across {len(deals)} deals", text)
+            self.assertIn(f"down $25,000 from ${snapshots['Mar 17'][2]:,}", text)
+            self.assertIn(f"**Ask {largest[1]}**", text)
+
     def test_evals_stay_outside_the_distribution(self):
         with tempfile.TemporaryDirectory() as directory:
             stage = Path(directory)
             evaluate.stage(stage)
             self.assertEqual((stage / check.SKILL).read_bytes(), (self.plugin / check.SKILL).read_bytes())
             cases = sorted((stage / "evals").glob("*/case.yaml"))
-            self.assertEqual(len(cases), 4)
+            self.assertEqual(len(cases), 8)
             for case in cases:
                 text = case.read_text()
                 self.assertIn(f"\nname: {case.parent.name}\n", text)

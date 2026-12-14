@@ -1,42 +1,68 @@
 # Sales Analytics Agent
 
-Ask Claude how much pipeline closes this quarter, which renewals are due or how often
-your team wins. Each answer explains the dates, fields and filters behind the number.
-Atlan builds this independent, read-only integration for Salesforce.
+Get ready for a Salesforce pipeline review. See how much is open, what moved since
+last week and which deal to discuss first. Sales Analytics Agent is an independent,
+read-only plugin by Atlan.
 
-## You need
+## Start a review
 
-- **For the sample**, only Claude with the plugin enabled. The fictional data is included.
-- **For your own data**, a Salesforce connection in Claude with permission to run SOQL
-  read queries against the objects you need. Sign in to the intended org through that
-  connection. To set one up, follow [Salesforce's Claude setup guide](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/claude.html)
-  and choose [SObject Reads](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-reads.html).
-- **Optional**, an existing signed-in Salesforce CLI (`sf`) in Claude Code, or an Atlan
-  Trident connection for shared definitions or Salesforce access. Direct access and
-  the sample work without an Atlan account.
+[Install the plugin](#install) and type `/sales-analytics-agent:salesforce-ask` in Claude
+Code, or ask Claude **“Help me prepare for my Salesforce pipeline review.”**
 
-## Quick start
+| Choose | What happens |
+|---|---|
+| **1. Try a sample** | Walk through a fictional quarter with three open deals. No Salesforce sign-in needed. |
+| **2. Use my Salesforce** | Check open deals due this fiscal quarter by owner with your existing read access. |
 
-[Install Sales Analytics Agent](#install), then ask Claude the following question.
-In Claude Code you can run it directly with the skill name.
+Already have a question? Ask it directly. In Claude Code, try the following.
 
 ```text
-/sales-analytics-agent:salesforce-ask Using the built-in sample, how much pipeline is open by region?
+/sales-analytics-agent:salesforce-ask Use the sample. What changed since last week and which deal should I discuss first?
 ```
 
-Expect **$150,000** across **3 open opportunities**, with $90,000 in the East and $60,000
-in the West. The answer should say it used the sample. No sign-in to Salesforce is needed.
+## What you'll see
 
-## Samples
+> **Sample · Q1 2026 · March 24**
+>
+> **$150,000 open across 3 deals**, down $25,000 from $175,000 on March 17.
+> Pine rollout moved to April and remains open.
+>
+> **Based on** Q1 close dates and unweighted USD. Cedar expansion is the largest deal
+> at $60,000 and has no next step recorded.
+>
+> **Ask Kai** “Cedar closes March 27. What has the buyer agreed to do next?”
 
-Try these prompts against the [fictional opportunity summary](skills/salesforce-ask/references/sample.md)
-for calendar Q1 2026. All amounts are in US dollars.
+Ask **“Break that down by region.”** The answer stays in the same sample.
+
+| Region | Open deals | Open amount (USD) | Change since Mar 17 (USD) |
+|---|---:|---:|---:|
+| East | 2 | $90,000 | −$25,000 |
+| West | 1 | $60,000 | $0 |
+| **Total** | **3** | **$150,000** | **−$25,000** |
+
+Try a follow-up in your own words. See the [fictional deals and snapshots](skills/salesforce-ask/references/sample.md)
+to check the math.
 
 | Ask Claude | Expected result |
 |---|---|
-| Using the Sales Analytics Agent sample, how many opportunities are open in each region? | East 2, West 1. Total 3. |
-| Using the Sales Analytics Agent sample, what share of open pipeline value is in the East? | 60%, or $90,000 of $150,000. |
-| Using the Sales Analytics Agent sample, what was our win rate by count among closed opportunities? | 40%, or 2 wins out of 5 closed. The 3 open deals are excluded. |
+| How many deals are open in each region? | East 2, West 1. Total 3. |
+| What share of open pipeline value is in the East? | 60%, or $90,000 of $150,000. |
+| Exclude renewals. How much is open now? | $95,000 across 2 deals. Removing Maple reduces the total by $55,000. |
+| Using the original sample, what was the win rate by count? | 40%, or 2 wins out of 5 closed. The 3 open deals are excluded. |
+
+## Use your Salesforce data
+
+Ask **“Switch to my Salesforce. Show open deals closing this fiscal quarter by owner.”**
+Claude starts fresh with your org's dates and definitions. The sample amounts stay
+in the example. If you need to connect, finish sign-in and say **retry** in the same
+conversation to resume your question.
+
+Use a Salesforce connection in Claude that can query opportunities with read access.
+For setup, see [Salesforce's Claude setup guide](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/claude.html)
+and [SObject Reads](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-reads.html).
+You can also choose a signed-in Salesforce CLI (`sf`) in Claude Code or Atlan Trident
+for shared definitions or Salesforce access. The sample and direct connection work
+without an Atlan account.
 
 ## How it works
 
@@ -44,16 +70,20 @@ Claude checks the meaning of the measure against accessible Salesforce metadata 
 if you choose it, a released metric in Atlan Trident. It asks Salesforce for aggregates
 and checks the breakdown against the total. Only records visible to your sign-in count.
 
+The first line tells you whether the answer uses **Salesforce**, the **sample** or
+**your figures**. A missing amount stays visible beside the known sum. If the owner
+rows disagree with a report, Claude shows the difference without guessing who owns it.
+
 **Based on** names the source, date field, filters and assumptions. **Good to know**
 flags material limits, such as missing history or a partial period. Ask to see the SOQL
 to inspect a query. A correction to a rule applies to the conversation only.
 
-## Skills
+## Questions for the meeting
 
-The [salesforce-ask skill](skills/salesforce-ask/SKILL.md) answers questions in plain
-language. Once connected, try these prompts with your data.
+Ask the [salesforce-ask skill](skills/salesforce-ask/SKILL.md) any of these questions.
 
-- How much open Salesforce pipeline closes this fiscal quarter, by owner?
+- What left this quarter's pipeline since last week? Separate deals that slipped from losses.
+- Which open deal closing this week has the largest amount and no next step recorded?
 - Which Salesforce renewal opportunities are due next month? List the ten largest by amount.
 - What was our Salesforce win rate by count last quarter? Show the numerator and denominator.
 
@@ -84,10 +114,10 @@ connection stays the same.
 | What you see | What to do |
 |---|---|
 | Claude cannot find the skill | Check that Sales Analytics Agent is enabled and reload plugins. |
-| The connector cannot run a query | Select a Salesforce connection that supports SOQL reads. |
+| Claude cannot see the pipeline | Connect Salesforce with read access to opportunities and say **retry**. |
 | The org or field is unavailable | Check the signed-in org and read permissions with your admin. |
 | A number differs from a report | Ask Claude to compare date fields, currency, stage filters and record visibility with the named report. |
-| Last quarter's pipeline is missing | Ask whether a snapshot or tracked history covers that date. Today's records alone cannot reconstruct it. |
+| Last week’s pipeline is missing | Ask whether a snapshot or tracked history covers that date. Today's records alone cannot reconstruct it. |
 
 ## Help
 
