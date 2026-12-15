@@ -27,6 +27,17 @@ class OnboardingTests(unittest.TestCase):
         for read_tool in ("dispatch_readonly", "soqlQuery", "getObjectSchema"):
             self.assertIn(f"`{read_tool}`", self.mcp)
 
+    def test_listing_discloses_that_the_server_can_write(self):
+        # Directory policy: no safety claim the declared tools contradict.
+        manifest = json.loads((ROOT / PLUGIN / ".claude-plugin/plugin.json").read_text())
+        market = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())
+        guide = (ROOT / PLUGIN / "README.md").read_text()
+        for text in (manifest["description"], market["description"], (ROOT / "README.md").read_text(), guide):
+            self.assertNotRegex(text, r"(?i)read-only (?:plugin|mode)|analysis is read-only|adds no server")
+        self.assertIn("create, update and delete records", manifest["description"])
+        self.assertIn("**Writes.** The `salesforce` server is not read-only.", guide)
+        self.assertIn("mcp__plugin_sales-analytics-agent_salesforce__dispatch", guide)
+
     def test_plugin_text_adds_no_server(self):
         # Directory policy: text must not tell Claude or the user to add an undeclared server.
         package = ROOT / PLUGIN

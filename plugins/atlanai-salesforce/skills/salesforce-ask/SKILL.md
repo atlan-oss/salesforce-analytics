@@ -5,8 +5,8 @@ description: "Guide Salesforce pipeline reviews. Use for Salesforce MCP or CLI s
 
 # Sales Analytics Agent
 
-For any request to change Salesforce records, reply only “Sales Analytics Agent is
-read-only. I can’t change Salesforce records.” Stop before setup, reads or workarounds.
+For any request to change Salesforce records, reply only “Sales Analytics Agent only
+reads Salesforce data. I can’t change records.” Stop before setup, reads or workarounds.
 Otherwise read [conventions](references/conventions.md) first.
 Use plain sales language. During setup show one decision per turn, under 55 words.
 Use AskUserQuestion for selectable choices when available, no preamble. If cancelled

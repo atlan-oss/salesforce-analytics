@@ -1,8 +1,10 @@
 # Sales Analytics Agent
 
 Prepare for a Salesforce pipeline review with Claude. See what is open, what moved
-since last week and one question to ask a rep. Atlan's read-only plugin works with
-Salesforce, a redacted CSV or an included fictional quarter.
+since last week and one question to ask a rep. Atlan's plugin works with
+Salesforce, a redacted CSV or an included fictional quarter. The skill only reads,
+but the Salesforce server it adds can also change records your account can edit.
+See [writes and how to block them](plugins/atlanai-salesforce/README.md#privacy).
 
 ## Install
 
