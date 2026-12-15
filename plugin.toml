@@ -1,8 +1,8 @@
 [plugin]
 name = "sales-analytics-agent"
 display_name = "Sales Analytics Agent"
-version = "0.5.1"
-description = "Prepare for a Salesforce pipeline review. See what's open, what changed and which deal to discuss first. Connect with Salesforce MCP or CLI, try a sample or use a redacted CSV. Analysis is read-only."
+version = "0.5.2"
+description = "Prepare for a Salesforce pipeline review. See what's open, what changed and which deal to discuss first. Connect with the included Salesforce server or the CLI, try a sample or use a redacted CSV. The skill only reads, but the Salesforce server can also create, update and delete records your account can edit. Block its write tools to enforce read-only."
 repository = "https://github.com/atlanai/salesforce-analytics"
 license = "Apache-2.0"
 keywords = ["atlan", "salesforce", "analytics", "sales", "crm", "soql", "pipeline", "renewals"]
@@ -14,7 +14,7 @@ url = "https://atlan.com"
 
 [marketplace]
 name = "atlan-salesforce"
-description = "Sales Analytics Agent by Atlan answers questions about Salesforce data in read-only mode."
+description = "Sales Analytics Agent by Atlan answers questions about Salesforce data. The skill only reads; its Salesforce server can also change records."
 
 [skills.salesforce-ask]
 display_name = "Ask Salesforce"

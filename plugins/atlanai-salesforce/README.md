@@ -1,8 +1,9 @@
 # Sales Analytics Agent
 
 Get ready for a Salesforce pipeline review. See how much is open, what moved since
-last week and which deal to discuss first. Sales Analytics Agent is an independent,
-read-only plugin by Atlan.
+last week and which deal to discuss first. Sales Analytics Agent is an independent
+plugin by Atlan. The skill only reads Salesforce data. The Salesforce server it adds
+can also create, update and delete records, so see [Privacy](#privacy) to block writes.
 
 ## Start a review
 
@@ -68,7 +69,9 @@ If you already have that connector, Claude uses it.
 1. Select **Start**. In Claude Code, type `/mcp`, select `salesforce` and choose
    **Authenticate**. In Claude web or desktop, connect Salesforce from the directory.
 2. Sign in to the intended Salesforce org in your browser. The connector can see
-   what your Salesforce account can see. Claude calls only its read-only tools.
+   what your Salesforce account can see. Claude calls only its read tools. The server
+   can also create, update and delete records your account can edit. See
+   [Privacy](#privacy) to block its write tools.
 3. Reply **ready** in the same chat.
 
 An admin sets this up once. In Claude, an Owner enables the connector. In Salesforce,
@@ -86,7 +89,7 @@ sandbox connector, or use the CLI.
 2. For a new sign-in choose production or sandbox. Check the proposed label is
    unused. **Start** opens [Salesforce sign-in](https://developer.salesforce.com/docs/platform/salesforce-cli-reference/guide/cli_reference_org_login_web.html)
    in your browser. The CLI saves access on your computer and can have broader
-   permissions. This plugin only reads Salesforce data and leaves the default org alone.
+   permissions. The skill runs only read commands and leaves the default org alone.
 3. Complete sign-in and confirm the intended org with **ready** in the same chat.
 
 Keep passwords, keys, verification codes and sign-in links out of chat.
@@ -175,9 +178,10 @@ Report security concerns privately through [Atlan's responsible disclosure progr
 
 ## Privacy
 
-- **Runs.** The plugin contains instructions and a sample. It adds no server, hooks,
-  background jobs, executable helpers, downloads or telemetry. Installation grants
-  no Salesforce permissions. For the sample, Claude reads the bundled files only.
+- **Runs.** The plugin contains instructions, a sample and one MCP server, `salesforce`:
+  Salesforce's hosted Headless 360 server. It adds no hooks, background jobs, executable
+  helpers, downloads or telemetry. Installation grants no Salesforce permissions; the
+  server acts only after you sign in, and only as your Salesforce user. For the sample, Claude reads the bundled files only.
   Setup can start an approved form or sign-in. Cancelling stops the conversation
   step. It does not revoke existing access or undo a completed sign-in.
 - **CSV.** A supplied export enters your Claude conversation. Send only redacted
@@ -186,6 +190,14 @@ Report security concerns privately through [Atlan's responsible disclosure progr
   connection. They may contain requested filters and return aggregates, field and stage
   definitions, relevant report metadata and the limited records needed for a list or
   history question. Results enter the Claude conversation. The skill makes no record changes.
+- **Writes.** The `salesforce` server is not read-only. Its `dispatch` tool can create,
+  update and delete any record your Salesforce user can edit, and so can the write tools
+  of other Salesforce connectors. The skill never calls them and declines change requests,
+  but that is an instruction to Claude, not a limit in the server. To enforce read-only,
+  set `dispatch` and any create, update or delete tool to **Block** in Claude's connector
+  settings. In Claude Code, deny `mcp__plugin_sales-analytics-agent_salesforce__dispatch`
+  in your permission settings. Your Salesforce admin can also limit the user's edit
+  permissions. The CLI route can write too if your sign-in allows it.
 - **Optional routes.** If you choose the Salesforce CLI, Claude can run `sf data query`
   and a report metadata GET with `sf api request rest`. If you choose Trident for
   definitions, Claude sends generic metric terms to Atlan and receives definitions.

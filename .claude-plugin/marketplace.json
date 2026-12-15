@@ -1,19 +1,19 @@
 {
   "$schema": "https://code.claude.com/schemas/marketplace.json",
   "name": "atlan-salesforce",
-  "description": "Sales Analytics Agent by Atlan answers questions about Salesforce data in read-only mode.",
+  "description": "Sales Analytics Agent by Atlan answers questions about Salesforce data. The skill only reads; its Salesforce server can also change records.",
   "owner": {
     "name": "Atlan",
     "url": "https://atlan.com"
   },
   "metadata": {
-    "description": "Sales Analytics Agent by Atlan answers questions about Salesforce data in read-only mode."
+    "description": "Sales Analytics Agent by Atlan answers questions about Salesforce data. The skill only reads; its Salesforce server can also change records."
   },
   "plugins": [
     {
       "name": "sales-analytics-agent",
       "displayName": "Sales Analytics Agent",
-      "description": "Prepare for a Salesforce pipeline review. See what's open, what changed and which deal to discuss first. Connect with Salesforce MCP or CLI, try a sample or use a redacted CSV. Analysis is read-only.",
+      "description": "Prepare for a Salesforce pipeline review. See what's open, what changed and which deal to discuss first. Connect with the included Salesforce server or the CLI, try a sample or use a redacted CSV. The skill only reads, but the Salesforce server can also create, update and delete records your account can edit. Block its write tools to enforce read-only.",
       "author": {
         "name": "Atlan",
         "url": "https://atlan.com"
