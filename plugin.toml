@@ -1,0 +1,22 @@
+[plugin]
+name = "sales-analytics-agent"
+display_name = "Sales Analytics Agent"
+version = "0.5.0"
+description = "Prepare for a Salesforce pipeline review. See what's open, what changed and which deal to discuss first. Connect with Salesforce MCP or CLI, try a sample or use a redacted CSV. Analysis is read-only."
+repository = "https://github.com/atlanai/salesforce-analytics"
+license = "Apache-2.0"
+keywords = ["atlan", "salesforce", "analytics", "sales", "crm", "soql", "pipeline", "renewals"]
+category = "data"
+
+[author]
+name = "Atlan"
+url = "https://atlan.com"
+
+[marketplace]
+name = "atlan-salesforce"
+description = "Sales Analytics Agent by Atlan answers questions about Salesforce data in read-only mode."
+
+[skills.salesforce-ask]
+display_name = "Ask Salesforce"
+short_description = "Review open pipeline, explain changes and pick a deal to discuss with your team"
+prompt = "Use $salesforce-ask for a sample pipeline review. What changed since last week and which deal should I discuss first?"

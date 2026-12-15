@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ask Salesforce"
+  short_description: "Review open pipeline, explain changes and pick a deal to discuss with your team"
+  default_prompt: "Use $salesforce-ask for a sample pipeline review. What changed since last week and which deal should I discuss first?"

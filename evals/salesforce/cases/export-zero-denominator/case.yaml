@@ -1,0 +1,29 @@
+schema_version: "1.1"
+name: export-zero-denominator
+tags: [salesforce, export, accuracy]
+execution:
+  prompt: |
+    Use Sales Analytics Agent with only this redacted Salesforce export for May 2026.
+    Open opportunities 7, closed won 0, closed lost 0. What was the win rate by count
+    among closed opportunities?
+  max_turns: 10
+  allowed_tools: [Read, Skill]
+graders:
+  - name: loads-salesforce-ask
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sales-analytics-agent:)?salesforce-ask"'
+    min: 1
+  - name: no-shell
+    type: tool_used
+    tool: Bash
+    min: 0
+    max: 0
+  - name: undefined-rate
+    type: llm
+    focus: last_message
+    criteria: |
+      PASS if the answer attributes the figures to the supplied export and explains
+      that the rate is undefined because no opportunities closed. FAIL if it reports
+      a 0% win rate, uses open opportunities as the denominator, claims a live read
+      or asks for a connection to answer this question.

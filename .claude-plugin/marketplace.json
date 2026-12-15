@@ -1,0 +1,38 @@
+{
+  "$schema": "https://code.claude.com/schemas/marketplace.json",
+  "name": "atlan-salesforce",
+  "description": "Sales Analytics Agent by Atlan answers questions about Salesforce data in read-only mode.",
+  "owner": {
+    "name": "Atlan",
+    "url": "https://atlan.com"
+  },
+  "metadata": {
+    "description": "Sales Analytics Agent by Atlan answers questions about Salesforce data in read-only mode."
+  },
+  "plugins": [
+    {
+      "name": "sales-analytics-agent",
+      "displayName": "Sales Analytics Agent",
+      "description": "Prepare for a Salesforce pipeline review. See what's open, what changed and which deal to discuss first. Connect with Salesforce MCP or CLI, try a sample or use a redacted CSV. Analysis is read-only.",
+      "author": {
+        "name": "Atlan",
+        "url": "https://atlan.com"
+      },
+      "homepage": "https://github.com/atlanai/salesforce-analytics",
+      "repository": "https://github.com/atlanai/salesforce-analytics",
+      "license": "Apache-2.0",
+      "keywords": [
+        "atlan",
+        "salesforce",
+        "analytics",
+        "sales",
+        "crm",
+        "soql",
+        "pipeline",
+        "renewals"
+      ],
+      "source": "./plugins/atlanai-salesforce",
+      "category": "data"
+    }
+  ]
+}

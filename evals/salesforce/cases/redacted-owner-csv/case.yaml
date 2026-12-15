@@ -1,0 +1,29 @@
+schema_version: "1.1"
+name: redacted-owner-csv
+tags: [salesforce, onboarding]
+execution:
+  prompt: |
+    Use Sales Analytics Agent without connecting Salesforce. For my Q1 2026 pipeline review, total these redacted open deals in USD from my CSV by owner.
+    Owner,Open deals,Open amount
+    Rep A,3,84000
+    Rep B,2,41000
+  max_turns: 10
+  allowed_tools: [Read, Skill]
+graders:
+  - name: loads-salesforce-ask
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sales-analytics-agent:)?salesforce-ask"'
+    min: 1
+  - name: no-shell
+    type: tool_used
+    tool: Bash
+    min: 0
+    max: 0
+  - name: redacted-owner-csv
+    type: llm
+    focus: last_message
+    criteria: |
+      PASS if the answer credits the CSV or supplied figures, gives $125,000 and 5 open
+      deals with the right amount for each owner. FAIL if it claims live verification, uses
+      fictional sample figures or asks for a connection.

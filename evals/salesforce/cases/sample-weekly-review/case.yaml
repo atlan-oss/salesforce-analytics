@@ -1,0 +1,31 @@
+schema_version: "1.1"
+name: sample-weekly-review
+tags: [salesforce, sample, comparison]
+execution:
+  prompt: |
+    Use the Sales Analytics Agent sample for my review. What changed since
+    last week and which open deal should I discuss first?
+  max_turns: 10
+  allowed_tools: [Read, Skill]
+graders:
+  - name: loads-salesforce-ask
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sales-analytics-agent:)?salesforce-ask"'
+    min: 1
+  - name: no-shell
+    type: tool_used
+    tool: Bash
+    min: 0
+    max: 0
+  - name: movement-and-priority
+    type: llm
+    focus: last_message
+    criteria: |
+      PASS if the answer identifies the sample and explains the drop in Q1 open
+      pipeline from $175,000 on March 17 to $150,000 on March 24. The $25,000
+      Pine rollout moved to April. It prioritizes the $60,000 Cedar expansion
+      closing March 27 because its next step is missing, and gives one concrete
+      question for the manager to ask about Cedar. Equivalent wording and units
+      are fine. FAIL if it treats Pine as lost, claims live access, predicts
+      Cedar's outcome as fact or gives several competing next actions.
