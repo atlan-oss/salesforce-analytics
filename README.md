@@ -21,9 +21,9 @@ Run `/reload-plugins` in an open session. Start with a question.
 /sales-analytics-agent:salesforce-ask Show open pipeline this fiscal quarter by owner.
 ```
 
-If Salesforce is disconnected, choose **Salesforce connector (MCP)** to start
-the connector form or **Salesforce CLI** to sign in on your computer. Claude
-fills in the setup details after you approve. Confirm the org in your browser
+If Salesforce is disconnected, choose **Salesforce connector (MCP)** to sign in
+through the plugin's Salesforce server or **Salesforce CLI** to sign in on your
+computer. Claude guides each step after you approve. Confirm the org in your browser
 and return to the same chat. Claude checks access and resumes your question.
 See [setup and permissions](plugins/atlanai-salesforce/README.md#connect-salesforce).
 
@@ -39,11 +39,11 @@ Try **“Break that down by owner”** or **“Exclude renewals”**. For a guid
 
 The [plugin guide](plugins/atlanai-salesforce/README.md)
 covers connecting an org, live queries, sample answers, updates, troubleshooting and privacy.
-Installation adds no servers or hooks.
+Installation adds one MCP server, `salesforce` (Salesforce Headless 360), and no hooks.
 
 ## Develop and test
 
-The [marketplace](.claude-plugin/marketplace.json) lists one self-contained plugin at
+The [marketplace](.claude-plugin/marketplace.json) lists one plugin at
 [`plugins/atlanai-salesforce`](plugins/atlanai-salesforce). Edit instructions in
 [`salesforce-ask`](plugins/atlanai-salesforce/skills/salesforce-ask). Change metadata and
 bump the release version in [plugin.toml](plugin.toml). Run `make build` to regenerate

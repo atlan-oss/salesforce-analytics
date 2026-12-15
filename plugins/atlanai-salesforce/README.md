@@ -60,20 +60,23 @@ Use the on-screen choices or reply in words. You can also start with
 
 ### Salesforce connector (MCP)
 
-1. Choose **Production** for real work or **Sandbox** for testing. Select
-   **Start** to request the [SObject Reads](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-reads.html)
-   form. The connector can read objects your Salesforce account can access.
-2. Open the form from Claude Code's command result. Check the name and address.
-   If automatic setup is unavailable, Claude provides both values to enter in
-   [Claude Connectors](https://claude.ai/customize/connectors). Use the same Claude account.
-3. For a new custom connector, enter your registered public client ID only in
-   Claude's OAuth form. Select **Connect** and sign in to the intended Salesforce org.
-   For missing registration, ask your Salesforce admin to follow the
-   [setup guide](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/setup-overview.html)
-   and [Claude instructions](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/claude.html).
-4. In Claude Code type `/reload-plugins`, then **ready** in the same chat.
-   [Claude Code connector setup](https://code.claude.com/docs/en/mcp#add-a-connector-from-your-terminal)
-   explains account support and Owner approval.
+The plugin declares one MCP server, `salesforce`: Salesforce's hosted Headless 360
+server, the same one as the
+[Salesforce connector in the Claude directory](https://claude.com/connectors/salesforce-headless-360).
+If you already have that connector, Claude uses it.
+
+1. Select **Start**. In Claude Code, type `/mcp`, select `salesforce` and choose
+   **Authenticate**. In Claude web or desktop, connect Salesforce from the directory.
+2. Sign in to the intended Salesforce org in your browser. The connector can see
+   what your Salesforce account can see. Claude calls only its read-only tools.
+3. Reply **ready** in the same chat.
+
+An admin sets this up once. In Claude, an Owner enables the connector. In Salesforce,
+the admin turns on the MCP service, activates the Headless 360 server and sets up
+the org's Salesforce app, following the
+[setup guide](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/setup-overview.html).
+The server signs in to production. For a sandbox, ask your admin for an approved
+sandbox connector, or use the CLI.
 
 ### Salesforce CLI on your computer
 
@@ -157,8 +160,8 @@ connection stays the same.
 |---|---|
 | Claude cannot find the skill | Check that Sales Analytics Agent is enabled and reload plugins. |
 | Claude cannot see the pipeline | Say **Connect Salesforce** and choose the connector or CLI. |
-| The connector is missing after sign-in | Type `/reload-plugins`, then check `/mcp` in Claude Code. |
-| A Claude Owner must approve the connector | Ask the Owner to make Salesforce SObject Reads available. |
+| The connector is missing after sign-in | Type `/reload-plugins`, then check `salesforce` in `/mcp` in Claude Code. |
+| A Claude Owner must approve the connector | Ask the Owner to enable the Salesforce connector for your organization. |
 | Salesforce CLI is missing | Follow the [Salesforce installer guide](https://developer.salesforce.com/docs/platform/sfdx-setup/guide/sfdx-setup-install-cli.html), then reply **ready**. |
 | The org or field is unavailable | Check the signed-in org and read permissions with your admin. |
 | A number differs from a report | Ask Claude to compare date fields, currency, stage filters and record visibility with the named report. |

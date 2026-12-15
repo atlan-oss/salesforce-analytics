@@ -1,11 +1,12 @@
 """Check the documented setup commands and probes without invoking either client."""
 
+import json
 import re
 import sqlite3
 import unittest
 from contextlib import closing
 
-from tools.check import PLUGIN, ROOT, SKILL
+from tools.check import DECLARED, PLUGIN, ROOT, SKILL
 
 
 GUIDES = ROOT / PLUGIN / SKILL.parent / "references"
@@ -17,14 +18,27 @@ class OnboardingTests(unittest.TestCase):
         self.cli = (GUIDES / "cli.md").read_text()
         self.setup = (GUIDES / "onboarding.md").read_text()
 
-    def test_mcp_is_limited_to_sobject_reads(self):
-        base = "https://api.salesforce.com/platform/mcp/v1"
-        commands = re.findall(r"^(Production|Sandbox)\b.*\n\n    (claude mcp .+)$", self.mcp, re.M)
-        self.assertEqual(commands, [
-            ("Production", f"claude mcp add --web salesforce-reads {base}/platform/sobject-reads"),
-            ("Sandbox", f"claude mcp add --web salesforce-reads-sandbox {base}/sandbox/platform/sobject-reads"),
-        ])
-        self.assertEqual(self.mcp.count("claude mcp add "), len(commands))
+    def test_mcp_uses_the_declared_server_read_only(self):
+        declared = json.loads((ROOT / PLUGIN / ".mcp.json").read_text())["mcpServers"]
+        self.assertEqual(declared, DECLARED)
+        self.assertIn("`salesforce`", self.mcp)
+        self.assertIn("(https://claude.com/connectors/salesforce-headless-360)", self.mcp)
+        self.assertIn("Never call `dispatch` or any create, update or delete tool", self.mcp)
+        for read_tool in ("dispatch_readonly", "soqlQuery", "getObjectSchema"):
+            self.assertIn(f"`{read_tool}`", self.mcp)
+
+    def test_plugin_text_adds_no_server(self):
+        # Directory policy: text must not tell Claude or the user to add an undeclared server.
+        package = ROOT / PLUGIN
+        # The declared server's address lives only in .mcp.json.
+        texts = [p for p in package.rglob("*")
+                 if p.suffix in {".md", ".yaml", ".json"} and p.name != ".mcp.json"]
+        texts += [ROOT / "README.md", *(ROOT / "evals").rglob("*.yaml")]
+        for path in texts:
+            with self.subTest(path=path.relative_to(ROOT)):
+                self.assertNotRegex(path.read_text(),
+                                    r"(?i)mcp add|api\.salesforce\.com|mcpServers|custom connector"
+                                    r"|local [\w -]*(?:mcp|server|connector)")
 
     def test_cli_browser_login_preserves_defaults(self):
         commands = re.findall(r"^(Production|Sandbox)\b.*\n\n    (sf org .+)$", self.cli, re.M)

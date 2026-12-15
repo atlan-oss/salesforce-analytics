@@ -4,8 +4,8 @@
 
 - Salesforce data is read-only. Never create, edit, delete, publish, export or
   schedule records. Never install software, change permissions or switch identities.
-  Only [guided setup](onboarding.md) may start an explicitly approved connector form
-  or CLI sign-in. The user controls authentication, consent and any account changes.
+  Only [guided setup](onboarding.md) may guide an explicitly approved connector setup
+  or CLI sign-in. On the connector call only read-only tools, never `dispatch`. The user controls authentication, consent and any account changes.
 - For samples and supplied figures use only the bundle and the given inputs.
   For live analysis, keep all reads within the selected
   org, signed-in account and question. Ask before changing source or workspace.
