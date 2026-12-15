@@ -133,8 +133,7 @@ Ask the [salesforce-ask skill](skills/salesforce-ask/SKILL.md) any of these ques
 ## Install
 
 In **Claude or Cowork**, open **Customize → Plugins → Add → Add marketplace**, enter
-`atlanai/salesforce-analytics` and install **Sales Analytics Agent**. Access to the
-GitHub repository is required while it is private.
+`atlanai/salesforce-analytics` and install **Sales Analytics Agent**.
 
 In **Claude Code**, run this in a terminal.
 

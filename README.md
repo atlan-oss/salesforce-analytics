@@ -7,8 +7,7 @@ Salesforce, a redacted CSV or an included fictional quarter.
 ## Install
 
 In Claude or Cowork, open **Customize → Plugins → Add → Add marketplace**. Enter
-`atlanai/salesforce-analytics` and install **Sales Analytics Agent**. While the repository
-is private, you need GitHub access.
+`atlanai/salesforce-analytics` and install **Sales Analytics Agent**.
 
 In Claude Code, run the following command in a terminal.
 
