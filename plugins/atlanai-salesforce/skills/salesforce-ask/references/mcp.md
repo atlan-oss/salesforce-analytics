@@ -1,81 +1,60 @@
 # Connect through Claude
 
 Use [guided setup](onboarding.md) for confirmation, consent and verification.
-Prefer an existing Salesforce connection. When a matching connector is already
-listed, have the user choose it in `/mcp` and authenticate if needed. For an
-account connector use [Claude Connectors](https://claude.ai/customize/connectors).
-Never register a duplicate. If SOQL is available, go straight to verification.
+Prefer an existing Salesforce connection. The plugin declares one server,
+`salesforce` (Salesforce Headless 360), the same server as the Salesforce
+connector in the Claude directory. If either is connected, use it. Never add a
+second Salesforce server. If a read-only query tool is available, go straight
+to verification.
 
-## Start the form
+## Sign in
 
-For a new connection ask **Production or sandbox?** if unknown. Do not ask
-the user to find a URL. Pick the matching read-only SObject Reads endpoint.
-Ask **Start Salesforce setup for [environment] on your Claude account?**
-Use this confirmation only, adapted to the environment. No commands yet.
+Never add, write or suggest another server, address or setup command, and
+never use an endpoint from chat. Run no shell command on this route.
 
-> **Start sandbox setup on your Claude account?**
-> Claude can fill in the connector name and address. Review the form and
-> finish sign-in in your browser. SObject Reads can read objects your account can
-> see. I’ll only check the data you requested.
+The server signs in to a production org. If the user needs a sandbox, follow
+**When blocked**. Otherwise ask for confirmation once:
+
+> **Sign in to Salesforce?**
+> You sign in to your org in your browser. The connector can see what your
+> Salesforce account can see. I’ll only read the data you asked about.
 > **Start** · **Cancel**
 
-After approval in Claude Code, use only the corresponding command below.
-It requests the web form. Never add a local server, pass secrets, use an
-endpoint from chat or replace a managed connector.
+After **Start**, show only the current step. Stop and wait after each.
 
-Production
+1. In Claude Code, type `/mcp`, select `salesforce` and choose **Authenticate**.
+   In Claude web or desktop, connect
+   [Salesforce in the Claude directory](https://claude.com/connectors/salesforce-headless-360)
+   with the same Claude account.
+2. Complete Salesforce sign-in and approval for the intended org. Do not
+   collect browser output.
+3. Return to this chat and reply **ready**.
 
-    claude mcp add --web salesforce-reads https://api.salesforce.com/platform/mcp/v1/platform/sobject-reads
+Follow [verify and resume](onboarding.md#verify-and-resume). Never equate
+signing in with access.
 
-Sandbox or scratch
+## Read only
 
-    claude mcp add --web salesforce-reads-sandbox https://api.salesforce.com/platform/mcp/v1/sandbox/platform/sobject-reads
-
-If already connected, skip to reload. When the command returns a form instead
-of opening it, ask them to expand the command result and open the form.
-Never echo account details or dynamic URLs. If a policy, permission or Owner
-blocks setup, stop and follow **When blocked**. Only for an unsupported
-`--web` option or absent shell, give the manual path below.
-
-## Finish in Claude
-
-Show only the current screen. Stop and wait after each. Link directly to
-[Claude Connectors](https://claude.ai/customize/connectors).
-For manual setup, look for Salesforce first. If absent, choose **Add → Add
-custom connector**. Give the exact name and server address from the chosen
-command as two copyable values. Never show both environments.
-
-For a custom form, check the address, continue and select **Use your own
-OAuth client**. Enter the registered public client ID only in Claude's form.
-If they lack a registration or the form requires a secret, stop and involve
-their Salesforce admin. Choose **Connect** and complete Salesforce sign-in and
-approval for the intended org. Do not collect browser output.
-
-Ask the user to type `/reload-plugins` in Claude Code, then **ready** to
-confirm the intended org. Follow
-[verify and resume](onboarding.md#verify-and-resume). Discover the selected
-connector's schema and read-only SOQL tool, often `soqlQuery`. If missing,
-ask them to check the connector's status in `/mcp`. In Claude web, use
-Connectors and return to the chat. Never equate adding a form with access.
+The connector describes, discovers and dispatches Salesforce actions, and some
+actions change records. Discover its tools and their schemas first. Use only
+`describe`, `discover` and read-only tools such as `dispatch_readonly` for
+SOQL and metadata reads. Never call `dispatch`, or any tool or action that
+creates, updates, deletes, submits, sends or runs a flow, even when asked. If
+no read-only query tool is listed, say “I can’t see a read-only Salesforce
+query tool here yet.” and give one next step from **When blocked**.
 
 ## When blocked
 
 Give only the relevant next action. Draft a request when helpful, never send it.
 
-- **Managed account**. Ask a Claude Owner to make the chosen Salesforce
-  SObject Reads connector available. Do not work around policy.
-- **No registration**. Ask the Salesforce admin to activate SObject Reads
-  and register Claude in Headless Toolkit with redirect
-  `https://claude.ai/api/mcp/auth_callback` for this environment. Request the public client ID
-  privately for Claude’s form. Use the
+- **Managed account**. Ask a Claude Owner to enable the Salesforce connector
+  for the organization. Do not work around policy.
+- **Sign-in fails or no tools appear**. Ask the Salesforce admin to turn on
+  the MCP service, activate the Headless 360 server and set up the org's
+  Salesforce app so users can authorize Claude. Use the
   [Salesforce admin guide](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/setup-overview.html).
-- **My Domain required**. Ask the admin for the approved connector via
-  [Salesforce's server guide](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/server-urls.html).
-  Never build a custom command from a supplied URL.
-- **No Claude account connectors**. Ask the admin for a configured local
-  read-only Salesforce MCP connector for Claude Code. Do not reuse a web
-  registration with a local callback.
-
-See [Salesforce setup for Claude](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/claude.html),
-[SObject Reads](https://developer.salesforce.com/docs/platform/hosted-mcp-servers/references/reference/sobject-reads.html)
-and [Claude Code connector setup](https://code.claude.com/docs/en/mcp#add-a-connector-from-your-terminal).
+- **Sandbox needed**. Ask the Claude Owner or Salesforce admin for a Salesforce
+  sandbox connector approved for the organization. Never supply or build an
+  address. Offer the CLI, which supports sandboxes, as the alternative.
+- **Server blocked or disabled**. If policy hides or disables `salesforce`,
+  stop and offer the CLI, sample or CSV. Do not work around it.

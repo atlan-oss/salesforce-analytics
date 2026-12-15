@@ -1,7 +1,7 @@
 [plugin]
 name = "sales-analytics-agent"
 display_name = "Sales Analytics Agent"
-version = "0.5.0"
+version = "0.5.1"
 description = "Prepare for a Salesforce pipeline review. See what's open, what changed and which deal to discuss first. Connect with Salesforce MCP or CLI, try a sample or use a redacted CSV. Analysis is read-only."
 repository = "https://github.com/atlanai/salesforce-analytics"
 license = "Apache-2.0"

@@ -16,7 +16,7 @@ only “Setup stopped.” No follow-up choices, logout or cleanup instructions.
 
 > **How would you like to continue?**
 >
-> 1. **Salesforce connector (MCP)** · Connect through Claude in your browser.
+> 1. **Salesforce connector (MCP)** · Sign in through Claude in your browser.
 > 2. **Salesforce CLI** · Sign in on this computer or use an existing sign-in.
 > 3. **Try a sample** · Explore a fictional quarter.
 > 4. **Use a CSV** · Work from a redacted export.
@@ -33,16 +33,16 @@ only “Setup stopped.” No follow-up choices, logout or cleanup instructions.
 - Let the person select or type each answer directly in Claude. Ask which
   environment only if unknown. Offer **Production** (real work) or **Sandbox**
   (testing) without recommending either. Stop and wait.
-- Prefill the fixed server, environment and proposed alias yourself. Show a
-  short confirmation naming the effect, scope and target before starting the
-  form or login. Only the CLI availability check needs no separate confirmation.
+- Prefill the environment and proposed alias yourself. Show a short
+  confirmation naming the effect, scope and target before connector sign-in
+  or CLI login. Only the CLI availability check needs no separate confirmation.
   Offer **Start** or **Cancel**. A route choice alone is not consent. Never request
   blanket permission. If declined or blocked by policy, stop. Do not suggest
   running the denied command elsewhere or try another route.
-- After explicit approval in Claude Code, run exactly the selected guide's
-  command once in the host's local terminal only. Never run setup via a
+- The connector route runs no command. For CLI, after explicit approval in
+  Claude Code, run exactly the guide's command once in the host's local terminal only. Never run setup via a
   third-party or remote tool. Respect host permission prompts.
-  With no shell, use manual MCP setup or stop CLI setup. Never claim to have
+  With no shell, stop CLI setup. Never claim to have
   opened a browser, made a connection or checked a tool without evidence.
 - Sign-in, MFA, client fields and consent belong in the provider UI. Never ask
   for or repeat passwords, tokens, codes, keys, sign-in links or terminal output.

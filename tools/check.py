@@ -12,7 +12,10 @@ PLUGIN = Path("plugins/atlanai-salesforce")
 MANIFEST = Path(".claude-plugin/plugin.json")
 SKILL = Path("skills/salesforce-ask/SKILL.md")
 REQUIRED = {MANIFEST, SKILL, Path("README.md"), Path("LICENSE"), Path("NOTICE")}
-OPTIONAL = {SKILL.parent / "agents/openai.yaml", Path("assets/logo.svg")}
+SERVERS = Path(".mcp.json")
+OPTIONAL = {SKILL.parent / "agents/openai.yaml", Path("assets/logo.svg"), SERVERS}
+# The one declared server: Salesforce Headless 360, as in the Claude directory connector.
+DECLARED = {"salesforce": {"type": "http", "url": "https://api.salesforce.com/platform/mcp/v1/platform/headless-360"}}
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[ \t]*$", re.M | re.S)
 DEVICE = re.compile(r"(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?", re.I)
 
@@ -91,7 +94,7 @@ def errors(root, files):
         if file.is_symlink() or not file.is_file() or file.stat().st_mode & 0o111:
             yield f"{path}: expected a regular, non-executable file"
             continue
-        # This plugin ships instructions only, with no package manager or runtime.
+        # This plugin ships instructions and one declared server, with no package manager or runtime.
         reference = path.parent == SKILL.parent / "references" and re.fullmatch(r"[a-z0-9][a-z0-9_-]*\.md", path.name)
         if path not in REQUIRED | OPTIONAL and not reference:
             yield f"{path}: unexpected file in the plugin"
@@ -114,7 +117,15 @@ def errors(root, files):
                 yield f"{path}: expected a JSON manifest"
                 continue
             if {"hooks", "dependencies", "mcpServers", "lspServers"} & manifest.keys():
-                yield f"{path}: standalone plugin must have no hooks, dependencies or servers"
+                yield f"{path}: declare servers only in {SERVERS}; no hooks or dependencies"
+        elif path == SERVERS:
+            try:
+                servers = json.loads(text)
+            except json.JSONDecodeError:
+                yield f"{path}: expected JSON"
+                continue
+            if servers != {"mcpServers": DECLARED}:
+                yield f"{path}: must declare exactly the Salesforce server in DECLARED"
         elif path.suffix == ".md":
             for error in markdown_errors(path, text, files):
                 yield f"{path}: {error}"
