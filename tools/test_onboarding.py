@@ -23,8 +23,9 @@ class OnboardingTests(unittest.TestCase):
         self.assertEqual(declared, DECLARED)
         self.assertIn("`salesforce`", self.mcp)
         self.assertIn("(https://claude.com/connectors/salesforce-headless-360)", self.mcp)
-        self.assertIn("Never call `dispatch`", self.mcp)
-        self.assertIn("`dispatch_readonly`", self.mcp)
+        self.assertIn("Never call `dispatch` or any create, update or delete tool", self.mcp)
+        for read_tool in ("dispatch_readonly", "soqlQuery", "getObjectSchema"):
+            self.assertIn(f"`{read_tool}`", self.mcp)
 
     def test_plugin_text_adds_no_server(self):
         # Directory policy: text must not tell Claude or the user to add an undeclared server.

@@ -35,11 +35,12 @@ signing in with access.
 
 ## Read only
 
-The connector describes, discovers and dispatches Salesforce actions, and some
-actions change records. Discover its tools and their schemas first. Use only
-`describe`, `discover` and read-only tools such as `dispatch_readonly` for
-SOQL and metadata reads. Never call `dispatch`, or any tool or action that
-creates, updates, deletes, submits, sends or runs a flow, even when asked. If
+Salesforce connectors can change records as well as read them. Discover the
+connected server's tools and their schemas first, then use only read tools:
+`describe`, `discover` and `dispatch_readonly` on Headless 360; `soqlQuery`,
+`getObjectSchema`, `find` and similar reads on other Salesforce connectors.
+Never call `dispatch` or any create, update or delete tool, or any action that
+submits, sends or runs a flow, even when asked. If
 no read-only query tool is listed, say “I can’t see a read-only Salesforce
 query tool here yet.” and give one next step from **When blocked**.
 
