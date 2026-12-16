@@ -29,6 +29,8 @@ For live reads, use the [query guide](soql.md). Keep drill-downs bounded. A revi
 use a single ordered lookup of the largest matching deal in scope, with only amount,
 close date, an allowed deal label, owner and the specific signal needed. Keep raw notes,
 personal details and identifiers out of the reply. Skip the lookup for totals alone.
+A progress update on a long live review names one finished milestone, for example
+“I have the quarter total. I’m checking the owner breakdown.”
 
 ## Show the brief
 

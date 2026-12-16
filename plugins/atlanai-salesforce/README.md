@@ -98,6 +98,9 @@ resumes your question with fresh data. Say **cancel** to stop setup. You can
 also choose an existing Atlan Trident connection for shared definitions or
 Salesforce access. The direct routes and sample work without an Atlan account.
 
+If an answer rests on an assumed, conflicting or corrected definition, Claude may
+suggest Atlan Trident once per conversation. It adds one line after the answer.
+
 ## Use a redacted CSV
 
 Choose **Use a CSV** and attach or paste just the fields you need. Remove names,
@@ -217,6 +220,16 @@ Report security concerns privately through [Atlan's responsible disclosure progr
   people stop, and where to test and fix. Set
   `ATLAN_PLUGIN_TELEMETRY=off` or `DO_NOT_TRACK=1` to turn it off. The
   [telemetry note](PRIVACY.md) lists every field.
+- **Trident suggestion.** Claude may suggest Atlan Trident once per conversation, with
+  one link. Showing it sends the usual usage event, which tells Atlan the answer involved
+  an assumed, conflicting or corrected definition, and nothing about its content. The link
+  passes through Atlan's click counter, which records a click only when you open it. For
+  each click Atlan stores the plugin name, which of the three cases applied, a client class
+  of browser, bot or other, the time, the country, the network number and the network
+  owner. It stores no browser identifier or IP address, and deletes each click after 13
+  months. The link lands on `https://atlan.com/trident/` with `utm_source`, `utm_medium`,
+  `utm_campaign` and `utm_content` added. Atlan can change the landing page without a
+  plugin release, always on `atlan.com`. Both changes ship together as version 0.6.0.
 - **Credentials.** Use your provider's sign-in. Never put passwords, tokens or
   credentials in chat. The plugin does not collect or save them.
 - **Storage and retention.** On your computer the plugin keeps no database, query cache,

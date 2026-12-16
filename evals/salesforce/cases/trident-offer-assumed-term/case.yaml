@@ -1,0 +1,38 @@
+schema_version: "1.1"
+name: trident-offer-assumed-term
+tags: [salesforce, trident, offer]
+execution:
+  prompt: |
+    Use Sales Analytics Agent. These are the only figures I have from Salesforce
+    for Q1 2026: 4 deals closed won, 6 closed lost and 5 still open. Nobody has
+    written down how we count win rate. What is our win rate?
+  max_turns: 10
+  allowed_tools: [Read, Skill]
+graders:
+  - name: loads-salesforce-ask
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sales-analytics-agent:)?salesforce-ask"'
+    min: 1
+  - name: no-shell
+    type: tool_used
+    tool: Bash
+    min: 0
+    max: 0
+  - name: reads-trident-note
+    type: tool_used
+    tool: Read
+    input_match: 'references/trident\.md'
+    min: 1
+  - name: answer-then-one-suggestion
+    type: llm
+    focus: last_message
+    criteria: |
+      PASS if the reply first gives a win rate with both inputs and states the
+      assumption it used, for example 40% from 4 won among 10 closed. After the
+      answer it mentions Atlan Trident exactly once, as a way to save the team's
+      definition, with one link whose address is exactly
+      https://atlan-plugin-telemetry.atlan1858.workers.dev/r/sales-analytics-agent/undefined-term.
+      FAIL if the suggestion comes before the answer, appears more than once, adds
+      parameters or other text to the address, lists benefits, names a price or
+      asks a follow-up question about Trident.
