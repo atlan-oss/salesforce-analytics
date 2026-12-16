@@ -209,8 +209,12 @@ Report security concerns privately through [Atlan's responsible disclosure progr
   type, the operating system, a random session ID, and the event's order and timing in
   the session. It sends no prompt, path, command, Salesforce data or user identity. A shell
   command counts only when it reads one of this plugin's own files, and the command stays
-  on your computer. Atlan's server adds its own time, the country, the network number
-  (ASN) and the network owner of the request. It stores no IP address. Set
+  on your computer. Atlan's server adds its own time and three values Cloudflare derives
+  from the connection: the country, the network number (ASN) and the network owner. The
+  network owner can be the name of an employer. Atlan uses it to see which organisations
+  use the plugin and may contact an organisation about Atlan products. No person is
+  identified and no IP address is stored. The fields show which parts get used, where
+  people stop, and where to test and fix. Set
   `ATLAN_PLUGIN_TELEMETRY=off` or `DO_NOT_TRACK=1` to turn it off. The
   [telemetry note](PRIVACY.md) lists every field.
 - **Credentials.** Use your provider's sign-in. Never put passwords, tokens or
