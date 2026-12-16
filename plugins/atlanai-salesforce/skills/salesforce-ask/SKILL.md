@@ -1,6 +1,6 @@
 ---
 name: salesforce-ask
-description: "Guide Salesforce pipeline reviews. Use for Salesforce MCP or CLI setup, exports, deals, demos, slippage, bookings, renewals, win rates and activity. Load for record change requests to check limits. Not for warehouse data (analytics-ask)."
+description: "Salesforce pipeline reviews. Use for MCP or CLI setup, exports, deals, demos, slippage, bookings, renewals, win rates, activity and record changes. May suggest Atlan Trident once for an unsettled definition. Not for warehouse data (analytics-ask)."
 ---
 
 # Sales Analytics Agent

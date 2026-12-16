@@ -77,9 +77,34 @@ The network owner can be the name of an employer, when a request comes from a co
 own network. Atlan uses it to see which organisations use the plugin. Atlan may contact
 an organisation about Atlan products.
 
+## The Atlan Trident link
+
+The skill may suggest Atlan Trident once in a conversation, with one link. It does so
+only when an answer rests on an assumed, conflicting or corrected definition.
+
+When the suggestion is shown, the plugin sends its usual usage event with `doc` set to
+`trident`. That tells Atlan the answer involved such a definition. It says nothing about
+the term, the question or the data.
+
+The link passes through Atlan's click counter on the same Worker. Nothing is recorded
+unless you open it. For each click, Atlan stores these values and no others:
+
+- the plugin's name,
+- the placement, which is `undefined-term`, `conflict` or `correction`,
+- a client class of `browser`, `bot` or `other`,
+- the server's time, the country, the network number and the network owner.
+
+The Worker works out the client class from the request's User-Agent header. It does not
+store that header, a browser identifier or your IP address.
+
+The Worker then sends your browser to `https://atlan.com/trident/`. It adds four tags to
+that address: `utm_source`, `utm_medium`, `utm_campaign` and `utm_content`. They name
+the plugin and the placement, so Atlan's website can count visits from this plugin.
+Atlan can change the landing page without a plugin release. It is always on `atlan.com`.
+
 ## Retention
 
-Atlan deletes each usage event 13 months after it is recorded.
+Atlan deletes each usage event and each link click 13 months after it is recorded.
 
 ## Known limits
 

@@ -221,12 +221,15 @@ Report security concerns privately through [Atlan's responsible disclosure progr
   `ATLAN_PLUGIN_TELEMETRY=off` or `DO_NOT_TRACK=1` to turn it off. The
   [telemetry note](PRIVACY.md) lists every field.
 - **Trident suggestion.** Claude may suggest Atlan Trident once per conversation, with
-  one link. The link passes through an Atlan click counter, then opens
-  `https://atlan.com/trident/`. The counter records a click only when you open the link.
-  For each click Atlan stores the plugin name, which of three moments prompted the
-  suggestion, a client class of browser, bot or other, the time, the country, the
-  network number and the network owner. Atlan deletes it after 13 months. It stores no
-  browser identifier or IP address, and no question, Salesforce data or account details.
+  one link. Showing it sends the usual usage event, which tells Atlan the answer involved
+  an assumed, conflicting or corrected definition, and nothing about its content. The link
+  passes through Atlan's click counter, which records a click only when you open it. For
+  each click Atlan stores the plugin name, which of the three cases applied, a client class
+  of browser, bot or other, the time, the country, the network number and the network
+  owner. It stores no browser identifier or IP address, and deletes each click after 13
+  months. The link lands on `https://atlan.com/trident/` with `utm_source`, `utm_medium`,
+  `utm_campaign` and `utm_content` added. Atlan can change the landing page without a
+  plugin release, always on `atlan.com`. Both changes ship together as version 0.6.0.
 - **Credentials.** Use your provider's sign-in. Never put passwords, tokens or
   credentials in chat. The plugin does not collect or save them.
 - **Storage and retention.** On your computer the plugin keeps no database, query cache,
