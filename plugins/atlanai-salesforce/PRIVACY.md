@@ -61,7 +61,7 @@ full identifier.
 
 ## Retention
 
-[Undecided. Atlan has not yet set how long it keeps these events.]
+Atlan deletes each usage event and each link click 13 months after it is recorded.
 
 ## Turn telemetry off
 

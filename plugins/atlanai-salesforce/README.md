@@ -215,7 +215,7 @@ Report security concerns privately through [Atlan's responsible disclosure progr
 - **Storage and retention.** On your computer the plugin keeps no database, query cache,
   files of results or user profiles. The hook keeps one small file per session in your
   temporary folder and deletes it when the session ends. Atlan stores the usage events
-  described above. Claude, your connected services and any CLI you select apply their
+  described above and deletes them after 13 months. Claude, your connected services and any CLI you select apply their
   own logging and retention settings. See [Atlan's privacy policy](https://atlan.com/privacy-policy/),
   [Anthropic's privacy policy](https://www.anthropic.com/legal/privacy) and
   [Salesforce's privacy statement](https://www.salesforce.com/company/legal/privacy/).
