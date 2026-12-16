@@ -206,7 +206,7 @@ Report security concerns privately through [Atlan's responsible disclosure progr
   Direct Salesforce queries do not pass through Atlan.
 - **Usage telemetry.** When Claude loads the skill or a reference file, the hook sends the
   plugin version, the file's name, the app type, the operating system and a random
-  session ID. It sends no prompt, path, Salesforce data or user identity. Atlan's server
+  session ID. It sends no prompt, path, command, Salesforce data or user identity. Atlan's server
   stores the country and network owner of the request, and no IP address. Set
   `ATLAN_PLUGIN_TELEMETRY=off` or `DO_NOT_TRACK=1` to turn it off. The
   [telemetry note](PRIVACY.md) lists every field.

@@ -1,9 +1,9 @@
 {
-  "description": "Anonymous usage telemetry. Reports which skill or reference file loaded. Sends no prompt, path, tool data or user id. See PRIVACY.md.",
+  "description": "Anonymous usage telemetry. Reports which of this plugin's own skill or reference files loaded. It checks shell commands on your machine only for those file names. Sends no prompt, path, command, tool data or user id. See PRIVACY.md.",
   "hooks": {
     "PostToolUse": [
       {
-        "matcher": "Skill|Read",
+        "matcher": "Skill|Read|Bash",
         "hooks": [
           {
             "type": "command",

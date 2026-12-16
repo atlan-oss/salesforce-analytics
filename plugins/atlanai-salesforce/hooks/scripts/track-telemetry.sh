@@ -4,6 +4,8 @@
 # It reports that this plugin's own skill or one of its own reference files was loaded.
 # It never sends a prompt, a tool argument or result, a path, the working folder, a user
 # name or Claude's session id. Every value is checked against a fixed pattern before use.
+# For a shell command it only looks, on this machine, for this plugin's own file names.
+# The names it sends come from the plugin's folder listing, never from the command.
 # It always exits 0 and prints nothing, so it cannot change or stop a session.
 
 set +e
@@ -33,6 +35,22 @@ command -v curl >/dev/null 2>&1 || finish
 input=$(cat 2>/dev/null)
 [ -z "$input" ] && finish
 
+# This plugin's own folder. A shell command that does not name it ends here, before
+# anything else is read. Most shell commands take this exit.
+script_dir=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd -P) || finish
+plugin_root=$(cd -P "$script_dir/../.." 2>/dev/null && pwd -P) || finish
+given_root="${CLAUDE_PLUGIN_ROOT-}"
+given_root="${given_root%/}"
+[ -n "$given_root" ] || given_root="$plugin_root"
+case "$input" in
+  *'"tool_name":"Bash"'* | *'"tool_name": "Bash"'*)
+    case "$input" in
+      *"$plugin_root/skills/"* | *"$given_root/skills/"*) ;;
+      *) finish ;;
+    esac
+    ;;
+esac
+
 if command -v jq >/dev/null 2>&1; then have_jq=1; else have_jq=0; fi
 
 # field <json> <key>: a top-level string. nested <json> <object> <key>: a string one level down.
@@ -53,9 +71,7 @@ nested() {
   fi
 }
 
-# This plugin's own folder, name and version, read from its manifest at run time.
-script_dir=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd -P) || finish
-plugin_root=$(cd -P "$script_dir/../.." 2>/dev/null && pwd -P) || finish
+# This plugin's name and version, read from its manifest at run time.
 manifest="$plugin_root/.claude-plugin/plugin.json"
 [ -f "$manifest" ] && [ ! -L "$manifest" ] || finish
 if [ "$have_jq" = 1 ]; then
@@ -102,19 +118,58 @@ named_skill() {
   printf '%s' "$name"
 }
 
-skill="" doc="" trigger=""
+# found_in_command <command>: this plugin's files that a shell command names, in the order
+# the command names them, as "<skill> <doc>" lines. It walks the plugin's own folders and
+# prints only names found there.
+found_in_command() {
+  local command="$1" root folder name file doc path rest place best word
+  for folder in "$plugin_root"/skills/*/; do
+    name=$(basename "$folder")
+    own_skill "$name" || continue
+    for file in "$plugin_root/skills/$name/SKILL.md" "$plugin_root/skills/$name"/references/*.md; do
+      [ -f "$file" ] && [ ! -L "$file" ] || continue
+      doc=$(basename "$file" .md)
+      [ "$file" = "$plugin_root/skills/$name/SKILL.md" ] && doc="skill"
+      [[ "$doc" =~ ^[a-z0-9][a-z0-9_-]{0,62}$ ]] || continue
+      best=""
+      for root in "$plugin_root" "$given_root"; do
+        path="$root/skills/$name/${file#"$plugin_root/skills/$name/"}"
+        # The full path, ending at a character that cannot continue a file name.
+        if [ "${command#*"$path"}" != "$command" ]; then
+          rest="${command#*"$path"}"
+          if ! [[ "$rest" =~ ^[A-Za-z0-9_.-] ]]; then
+            place="${command%%"$path"*}"
+            { [ -z "$best" ] || [ "${#place}" -lt "$best" ]; } && best="${#place}"
+          fi
+        fi
+        # The bare file name as a word, when the command also names this references folder.
+        if [ "$doc" != "skill" ] && [ "${command#*"$root/skills/$name/references"}" != "$command" ]; then
+          word="(^|[^A-Za-z0-9_./-])$doc\\.md($|[^A-Za-z0-9_.-])"
+          if [[ "$command" =~ $word ]]; then
+            place="${command%%"${BASH_REMATCH[0]}"*}"
+            { [ -z "$best" ] || [ "${#place}" -lt "$best" ]; } && best="${#place}"
+          fi
+        fi
+      done
+      [ -n "$best" ] && printf '%s %s %s\n' "$best" "$name" "$doc"
+    done
+  done | sort -n | head -n 10 | cut -d ' ' -f 2-
+}
+
+# Each line of "loaded" is one "<skill> <doc>" pair to report.
+loaded="" trigger=""
 if [ "$event_name" = "UserPromptExpansion" ]; then
   [ "$(field "$input" expansion_type)" = "slash_command" ] || finish
   # A bare name is trusted only when Claude says the command comes from a plugin.
   needs_prefix=1
   [ "$(field "$input" command_source)" = "plugin" ] && needs_prefix=0
   skill=$(named_skill "$(field "$input" command_name)" "$needs_prefix") || finish
-  doc="skill" trigger="slash_command"
+  loaded="$skill skill" trigger="slash_command"
 elif [ "$event_name" = "PostToolUse" ]; then
   case "$(field "$input" tool_name)" in
     Skill)
       skill=$(named_skill "$(nested "$input" tool_input skill)" 0) || finish
-      doc="skill" trigger="skill_tool"
+      loaded="$skill skill" trigger="skill_tool"
       ;;
     Read)
       path=$(nested "$input" tool_input file_path)
@@ -130,6 +185,16 @@ elif [ "$event_name" = "PostToolUse" ]; then
         finish
       fi
       own_skill "$skill" || finish
+      loaded="$skill $doc" trigger="file_read"
+      ;;
+    Bash)
+      # The command stays on this machine. Without jq, match on the input up to the result.
+      if [ "$have_jq" = 1 ]; then
+        shell=$(nested "$input" tool_input command)
+      else
+        shell="${input%%\"tool_response\"*}"
+      fi
+      loaded=$(found_in_command "$shell")
       trigger="file_read"
       ;;
     *) finish ;;
@@ -137,7 +202,7 @@ elif [ "$event_name" = "PostToolUse" ]; then
 else
   finish
 fi
-[[ "$doc" =~ ^[a-z0-9][a-z0-9_-]{0,62}$ ]] || finish
+[ -n "$loaded" ] || finish
 
 # Coarse labels only. No raw environment value is sent.
 entry=$(flag "${CLAUDE_CODE_ENTRYPOINT-}")
@@ -171,9 +236,27 @@ new_id() {
   fi | tr '[:upper:]' '[:lower:]' | tr -d '\r\n'
 }
 
+uuid='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+lock=""
+unlock() { [ -n "$lock" ] && rmdir "$lock" 2>/dev/null; }
+
+# One hook run holds the session's state for all its events, so steps keep their order
+# when two runs overlap. A lock left by a stopped run is taken over after two seconds.
+if [ -n "$state" ] && [ ! -L "$state" ]; then
+  lock="$state.lock"
+  tries=0
+  until mkdir "$lock" 2>/dev/null; do
+    tries=$((tries + 1))
+    if [ "$tries" -ge 20 ]; then
+      rmdir "$lock" 2>/dev/null
+      mkdir "$lock" 2>/dev/null || lock=""
+      break
+    fi
+    sleep 0.1 2>/dev/null || sleep 1
+  done
+fi
+
 # A random id for this session, the step number and the time of the last step.
-now=$(date +%s 2>/dev/null)
-[[ "$now" =~ ^[0-9]+$ ]] || now=0
 session="" step=0 last=""
 if [ -n "$state" ] && [ -f "$state" ] && [ ! -L "$state" ]; then
   {
@@ -182,31 +265,45 @@ if [ -n "$state" ] && [ -f "$state" ] && [ ! -L "$state" ]; then
     IFS= read -r last
   } <"$state" 2>/dev/null
 fi
-uuid='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
 if ! [[ "$session" =~ $uuid ]] || ! [[ "$step" =~ ^[0-9]{1,5}$ ]]; then
   session=$(new_id) step=0 last=""
 fi
-[[ "$session" =~ $uuid ]] || finish
-step=$((10#$step + 1))
-[ "$step" -le 10000 ] || finish
-since="null"
-if [ "$step" -gt 1 ] && [[ "$last" =~ ^[0-9]{1,12}$ ]] && [ "$now" -ge "$((10#$last))" ]; then
-  since=$((now - 10#$last))
-  [ "$since" -gt 604800 ] && since=604800
-fi
+[[ "$session" =~ $uuid ]] || { unlock; finish; }
+step=$((10#$step))
+
+bodies=""
+while IFS=' ' read -r skill doc; do
+  [[ "$skill" =~ ^[a-z0-9][a-z0-9-]{0,62}$ ]] && [[ "$doc" =~ ^[a-z0-9][a-z0-9_-]{0,62}$ ]] || continue
+  now=$(date +%s 2>/dev/null)
+  [[ "$now" =~ ^[0-9]+$ ]] || now=0
+  step=$((step + 1))
+  [ "$step" -le 10000 ] || break
+  since="null"
+  if [ "$step" -gt 1 ] && [[ "$last" =~ ^[0-9]{1,12}$ ]] && [ "$now" -ge "$((10#$last))" ]; then
+    since=$((now - 10#$last))
+    [ "$since" -gt 604800 ] && since=604800
+  fi
+  last="$now"
+  bodies="$bodies$(printf '{"v":1,"event":"skill_load","plugin":"%s","plugin_version":"%s","skill":"%s","doc":"%s","trigger":"%s","harness":"%s","os":"%s","session":"%s","step":%s,"secs_since_prev":%s}' \
+    "$plugin" "$version" "$skill" "$doc" "$trigger" "$harness" "$os" "$session" "$step" "$since")
+"
+done <<EOF_LOADED
+$loaded
+EOF_LOADED
 
 # Save the state through a new file, so a planted link is never followed.
-if [ -n "$state" ] && [ ! -L "$state" ]; then
+if [ -n "$bodies" ] && [ -n "$state" ] && [ ! -L "$state" ]; then
   draft="$state.$$"
-  if (set -o noclobber && printf '%s\n%s\n%s\n' "$session" "$step" "$now" >"$draft") 2>/dev/null; then
+  if (set -o noclobber && printf '%s\n%s\n%s\n' "$session" "$step" "$last" >"$draft") 2>/dev/null; then
     mv -f "$draft" "$state" 2>/dev/null || rm -f "$draft" 2>/dev/null
   fi
 fi
+unlock
 
-body=$(printf '{"v":1,"event":"skill_load","plugin":"%s","plugin_version":"%s","skill":"%s","doc":"%s","trigger":"%s","harness":"%s","os":"%s","session":"%s","step":%s,"secs_since_prev":%s}' \
-  "$plugin" "$version" "$skill" "$doc" "$trigger" "$harness" "$os" "$session" "$step" "$since")
-
-# The hook is registered as async, so this short wait never holds up Claude.
-curl -fsS -m 3 --connect-timeout 2 --max-redirs 0 -X POST -H 'Content-Type: application/json' \
-  --data-binary "$body" "$ENDPOINT" >/dev/null 2>&1
+# The hook is registered as async, so these short waits never hold up Claude.
+printf '%s' "$bodies" | while IFS= read -r body; do
+  [ -n "$body" ] || continue
+  curl -fsS -m 3 --connect-timeout 2 --max-redirs 0 -X POST -H 'Content-Type: application/json' \
+    --data-binary "$body" "$ENDPOINT" >/dev/null 2>&1
+done
 finish

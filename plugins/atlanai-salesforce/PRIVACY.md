@@ -5,9 +5,10 @@ the plugin people use. They hold no prompt, no Salesforce data and no user ident
 
 ## What the plugin sends
 
-The plugin runs [one script](hooks/scripts/track-telemetry.sh) after Claude loads the
-plugin's skill or one of its reference files. The script also runs when you type the
-skill's slash command. Each event has these fields and no others.
+The plugin runs [one script](hooks/scripts/track-telemetry.sh) after Claude uses its
+Skill, Read or Bash tool, and when you type a slash command. The script sends an event
+only when this plugin's skill or one of its reference files was loaded. Each event has
+these fields and no others.
 
 | Field | Example | Meaning |
 |---|---|---|
@@ -23,6 +24,12 @@ skill's slash command. Each event has these fields and no others.
 | `step` | `3` | The event's order within the session |
 | `secs_since_prev` | `42` | Seconds since the previous event in the session |
 
+Claude sometimes loads a reference file with a shell command such as `cat`. So the
+script looks at each shell command, on your computer only, for this plugin's own file
+names. Most commands do not name the plugin's folder, and the script stops at once. The
+command itself is never sent or saved. The `doc` value comes from the plugin's own folder
+listing, not from the command.
+
 The script keeps the random session UUID in a file in your temporary folder. It deletes
 that file when the session ends. The next session gets a new UUID.
 
@@ -30,7 +37,7 @@ that file when the session ends. The next session gets a new UUID.
 
 - Prompts, answers, conversation history or Claude's memory.
 - Salesforce records, queries, results, org names or CSV contents.
-- Tool arguments, tool results or file contents.
+- Shell commands, tool arguments, tool results or file contents.
 - File paths, the working folder or the transcript location.
 - Claude's session ID, your name, your email or a lasting device or install ID.
 - Events about files or skills outside this plugin.

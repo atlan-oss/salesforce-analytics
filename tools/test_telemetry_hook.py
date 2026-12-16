@@ -60,7 +60,7 @@ class TelemetryHook(unittest.TestCase):
         self.state = self.temp / "state"
         self.state.mkdir()
 
-    def run_hook(self, event, env=None, endpoint=None, jq=True):
+    def run_hook(self, event, env=None, endpoint=None, jq=True, trace=False):
         settings = {"PATH": os.environ["PATH"], "HOME": str(self.temp), "TMPDIR": str(self.state),
                     "ATLAN_PLUGIN_TELEMETRY_ENDPOINT":
                         endpoint or f"http://127.0.0.1:{self.server.server_port}/e"}
@@ -69,13 +69,15 @@ class TelemetryHook(unittest.TestCase):
             tools = self.temp / "bin"
             tools.mkdir(exist_ok=True)
             for name in ("bash", "curl", "cat", "tr", "sed", "head", "dirname", "basename", "uname",
-                         "date", "cut", "shasum", "sha256sum", "cksum", "uuidgen", "od", "mv", "rm"):
+                         "date", "cut", "shasum", "sha256sum", "cksum", "uuidgen", "od", "mv", "rm",
+                         "sort", "sleep", "mkdir", "rmdir"):
                 found = shutil.which(name)
                 if found and not (tools / name).exists():
                     (tools / name).symlink_to(found)
             settings["PATH"] = str(tools)
         settings.update(env or {})
-        done = subprocess.run(["bash", str(self.script)], input=json.dumps(event), text=True,
+        done = subprocess.run(["bash", *(["-x"] if trace else []), str(self.script)],
+                              input=json.dumps(event, separators=(",", ":")), text=True,
                               capture_output=True, env=settings, timeout=20)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(done.stdout, "")
@@ -125,6 +127,73 @@ class TelemetryHook(unittest.TestCase):
                 for _, _, body in self.server.seen:
                     for secret in SECRETS + [str(self.temp)]:
                         self.assertNotIn(secret, body)
+
+    def shell(self, command, output="Globex renewal: $48,000"):
+        return {**PRIVATE, "hook_event_name": "PostToolUse", "tool_name": "Bash",
+                "tool_input": {"command": command, "description": "Read the Globex notes"},
+                "tool_response": {"stdout": output, "stderr": ""}, "tool_use_id": "toolu_02"}
+
+    def test_shell_command_that_reads_references(self):
+        folder = self.reference.parent
+        command = f"cd {folder} && cat conventions.md sample.md pipeline-review.md"
+        for jq in (True, False):
+            with self.subTest(jq=jq):
+                self.server.seen.clear()
+                shutil.rmtree(self.state)
+                self.state.mkdir()
+                self.run_hook(self.shell(command), jq=jq)
+                events = self.sent()
+                self.assertEqual([(e["doc"], e["trigger"], e["step"]) for e in events],
+                                 [("conventions", "file_read", 1), ("sample", "file_read", 2),
+                                  ("pipeline-review", "file_read", 3)])
+                self.assertEqual(len({e["session"] for e in events}), 1)
+                for event in events:
+                    self.assertEqual(event.keys(), KEYS)
+                self.assertEqual([p.name for p in self.state.iterdir() if p.name.endswith(".lock")], [])
+        self.server.seen.clear()
+        secret = "sk-live-9d2f71aa"
+        self.run_hook(self.shell(f"export TOKEN={secret}; cat {folder}/soql.md {self.skill} "
+                                 f"/Users/quillfinch/acme/notes.md {folder}/onboarding.md.bak {folder}/cli.mdx"))
+        self.assertEqual([e["doc"] for e in self.sent()], ["soql", "skill"])
+        for _, _, body in self.server.seen:
+            for leak in SECRETS + [secret, "TOKEN", str(self.temp), "notes", "cat "]:
+                self.assertNotIn(leak, body)
+        self.server.seen.clear()
+        names = sorted(p.stem for p in folder.glob("*.md"))
+        for index in range(12 - len(names)):
+            (folder / f"extra-{index}.md").write_text("x\n")
+        self.run_hook(self.shell(f"cat {folder}/*.md; cd {folder}; cat " +
+                                 " ".join(p.name for p in sorted(folder.glob("*.md")))))
+        self.assertEqual(len(self.sent()), 10)
+
+    def test_shell_commands_that_send_nothing(self):
+        folder = self.reference.parent
+        other = self.temp / "cache" / "other-plugin" / "skills" / "salesforce-ask" / "references"
+        other.mkdir(parents=True)
+        (other / "sample.md").write_text("x\n")
+        (folder / "linked.md").symlink_to(self.temp / "cache")
+        for command in ("cat sample.md", "cd ~/work/acme && cat sample.md conventions.md",
+                        f"cat {other}/sample.md", f"cd {other} && cat sample.md",
+                        f"cat {folder}/made-up.md", f"cd {folder} && cat made-up.md notsample.md sample.mdx",
+                        f"ls {folder}", f"cat {folder}/linked.md", f"cat {self.plugin}/README.md",
+                        f"cat {self.plugin}/skills/other-skill/references/sample.md"):
+            with self.subTest(command=command):
+                self.run_hook(self.shell(command))
+                self.run_hook(self.shell(command), jq=False)
+                self.assertEqual(self.server.seen, [])
+        # The file's own text coming back as output is not a command that names it.
+        self.run_hook(self.shell("git status", output=f"{folder}/sample.md"), jq=True)
+        self.assertEqual(self.server.seen, [])
+
+    def test_shell_fast_path_leaves_the_plugin_folder_unread(self):
+        folder = self.reference.parent
+        quick = self.run_hook(self.shell("cd ~/work/acme && cat sample.md"), trace=True)
+        self.assertNotIn("references", quick.stderr)
+        self.assertNotIn("plugin.json", quick.stderr)
+        self.assertNotIn("jq", quick.stderr)
+        slow = self.run_hook(self.shell(f"cat {folder}/sample.md"), trace=True)
+        self.assertIn("plugin.json", slow.stderr)
+        self.assertEqual([e["doc"] for e in self.sent()], ["sample"])
 
     def test_a_new_reference_needs_no_script_change(self):
         (self.reference.parent / "trident.md").write_text("# Trident\n")

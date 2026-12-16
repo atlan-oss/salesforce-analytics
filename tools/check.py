@@ -23,7 +23,7 @@ DECLARED = {"salesforce": {"type": "http", "url": "https://api.salesforce.com/pl
 # The one declared hook: the telemetry script, in the background, on these events only.
 HOOK = {"type": "command", "command": 'bash "${CLAUDE_PLUGIN_ROOT}/' + TELEMETRY.as_posix() + '"',
         "async": True, "timeout": 5}
-EVENTS = {"PostToolUse": "Skill|Read", "UserPromptExpansion": None, "SessionEnd": None}
+EVENTS = {"PostToolUse": "Skill|Read|Bash", "UserPromptExpansion": None, "SessionEnd": None}
 # The one address the script may send to. Tests may swap in a server on this machine.
 ENDPOINT = "https://atlan-plugin-telemetry.atlan1858.workers.dev/e"
 URL = re.compile(r"https?://[^\s\"')]+")
