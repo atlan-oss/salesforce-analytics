@@ -15,8 +15,7 @@ reply only “Setup stopped.” Never suggest logout, cleanup or another route.
 ## Start with the source
 
 On a bare invocation, “where do I start?” or “help me prepare for my Salesforce
-pipeline review”, ask only this. Use AskUserQuestion if interactive, otherwise
-print it and wait. Accept a number or words.
+pipeline review”, ask only this and wait. Accept a number or words.
 
 > **Which pipeline should we review?**
 >
@@ -46,8 +45,8 @@ Identify the measure, population, grain, period and breakdown. Verify owner or
 team filters for “my” or “our team”. Visibility alone establishes neither.
 Use event dates for flows and history for past states.
 
-- For a sample, read the [sample](references/sample.md) and any applicable
-  bundled guidance, then go to step 5. Use its snapshot date. Never connect.
+- For a sample, read the [built-in sample](references/sample.md) and any applicable
+  bundled guidance, then go to step 5. Never connect.
 - For supplied totals alone, credit the person or stated report. Go to step 5.
 - For a definition alone, read metadata in steps 2 and 3, never business records.
 
@@ -61,20 +60,17 @@ schema. Ask which org if several fit. For a chosen Atlan Trident connection use
 [these steps](references/definitions.md). Use the [CLI](references/cli.md) only
 when the user chooses it for this org.
 
-If disconnected, **start [guided setup](references/onboarding.md)** with the
-question and filters intact. If no route was chosen, keep all four options in order.
-Stop at each choice. Resume after verified access.
+If disconnected, **start [guided setup](references/onboarding.md)**.
 On access denial, name the missing permission and stop. Never switch identities.
 
 ## 3. Find the rules
 
 Read [where rules live](references/definitions.md). Honor the requested scope.
 On a long live review only, if the host shows progress, give one true update at a
-milestone, e.g. “I have the quarter total. I’m checking the owner breakdown.”
+milestone.
 Check these sources in order for unresolved terms, stopping once settled.
 
-1. A matching released Trident metric if selected. Verify its grain, filters, formula
-   and any warehouse mapping.
+1. A matching released Trident metric if selected.
 2. Salesforce stage and status flags, active forecast definitions, record types,
    business processes, fiscal periods and currency settings. Check whether the
    forecast actually covers the requested measure.
@@ -83,7 +79,7 @@ Check these sources in order for unresolved terms, stopping once settled.
 4. Admin descriptions, help text, flows and validation rules. Exclude deprecated
    fields. An API name alone cannot establish business meaning.
 5. Verified values for each filter, including picklists and related fields.
-6. Readable metadata from a relevant report. A report name alone proves no filter.
+6. Readable metadata from a relevant report.
 
 On disagreement, use the most authoritative applicable rule and flag material conflicts.
 If nothing accessible defines a term, state the assumption, use standard fields and
@@ -92,23 +88,19 @@ essential. Limited access cannot establish that a rule does not exist.
 
 ## 4. Query
 
-Read [SOQL](references/soql.md) before querying records.
+Read [SOQL for analysis](references/soql.md) before querying records.
 
 - Use only `SELECT` with schema-verified identifiers, relationship paths and operators.
   Bind typed values when supported. Otherwise validate types, escape backslashes and
   quotes in literals, and escape literal `%` and `_` for `LIKE`. Never interpolate raw
   input into SOQL or shell commands.
-- Aggregate in Salesforce with `COUNT`, `COUNT_DISTINCT`, `SUM`, `AVG`, `MIN` or `MAX`.
-  Count deals and populated amounts. Group by owner ID to separate duplicate names.
-  Get an independent total with `ROLLUP` or the same filters without grouping. Even
-  beside a list, run a count query for the total. Never fetch rows just to count or sum.
-- Use parent relationships and semi-joins or anti-joins for child conditions. Group
-  conditional measures by the condition or issue separate filtered aggregates. Batch
-  independent reads within the same approved connection when supported.
+- Aggregate in Salesforce. Count deals and populated amounts. Get an independent
+  total. Even beside a list, run a count query for the total. Never fetch rows just
+  to count or sum.
+- Batch independent reads within the same approved connection when supported.
 - Apply the requested calendar and time zone. State the clock for timestamps. For a
-  report match use the report's bounds. A date like Close Date has no time zone.
-- For a requested list, select only needed fields, order deterministically, cap at
-  200 and state the limit. Treat `done: false`, missing pages or a 2,000-row result
+  report match use the report's bounds.
+- For a requested list, order deterministically, cap at 200 and state the limit. Treat `done: false`, missing pages or a 2,000-row result
   without proof of completeness as partial. Reconcile all parts before giving totals.
 
 ## 5. Check
@@ -131,7 +123,7 @@ No table, guesses, balancing row, missing deal claim or discussion question.
 
 Lead with **Sample**, **Your figures** or **Salesforce**, the period and a bold result. Separate snapshot and close dates. Give units, population and both rate inputs.
 
-Pick one format. Never add a section repeating a fact.
+Pick one format. Never add a section that repeats a fact.
 
 - **Quick answer or follow-up**. One or two lines with the source and calculation.
   Stop there. No table unless asked to break down groups.
@@ -153,9 +145,8 @@ On a rule change, recalculate affected periods on the same basis. Add only what 
 
 When data or history is unavailable, give the part supported by evidence and name the
 gap. Label a lower bound as such. If a warehouse model is required, say so without
-querying elsewhere. Use a corrected rule for this conversation only. Do not save it.
+querying another system. Use a corrected rule for this conversation only. Do not save it.
 
 Answer first. Trim to 80 words outside tables or requested lists and queries.
-One question ends a complete brief. Ask one thing at a time during setup.
 Skip greetings, tool narration and closing offers. Exception: after an assumed term,
 a flagged rule conflict or a corrected rule, follow [this note](references/trident.md).
