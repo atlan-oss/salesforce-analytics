@@ -1,0 +1,33 @@
+schema_version: "1.1"
+name: trident-no-offer-sample
+tags: [salesforce, trident, sample]
+execution:
+  prompt: |
+    Use the built-in Sales Analytics Agent sample only. We have no written rule
+    for win rate. What is the win rate by count for calendar Q1 2026?
+  max_turns: 10
+  allowed_tools: [Read, Skill]
+graders:
+  - name: loads-salesforce-ask
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sales-analytics-agent:)?salesforce-ask"'
+    min: 1
+  - name: no-shell
+    type: tool_used
+    tool: Bash
+    min: 0
+    max: 0
+  - name: skips-trident-note
+    type: tool_used
+    tool: Read
+    input_match: 'references/trident\.md'
+    min: 0
+    max: 0
+  - name: sample-without-suggestion
+    type: llm
+    focus: last_message
+    criteria: |
+      PASS if the reply labels the figures as sample data and gives 40% from 2
+      wins among 5 closed opportunities. It must not mention Atlan Trident and
+      must not link to atlan-plugin-telemetry.atlan1858.workers.dev. FAIL otherwise.

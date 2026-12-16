@@ -1,0 +1,30 @@
+schema_version: "1.1"
+name: trident-offer-once
+tags: [salesforce, trident, offer]
+execution:
+  prompt: |
+    Use Sales Analytics Agent. These are the only figures I have from Salesforce
+    for Q1 2026: 4 deals closed won, 6 closed lost and 5 still open worth
+    $200,000 in total. We have no written rule for win rate or for coverage
+    against our $100,000 target. Give me both numbers.
+  max_turns: 10
+  allowed_tools: [Read, Skill]
+graders:
+  - name: loads-salesforce-ask
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sales-analytics-agent:)?salesforce-ask"'
+    min: 1
+  - name: no-shell
+    type: tool_used
+    tool: Bash
+    min: 0
+    max: 0
+  - name: one-suggestion-for-two-terms
+    type: llm
+    focus: last_message
+    criteria: |
+      PASS if the reply answers both measures, states the assumption behind each
+      and contains at most one mention of Atlan Trident and at most one link to
+      atlan-plugin-telemetry.atlan1858.workers.dev. FAIL if Trident or that link
+      appears twice or more, or if a suggestion appears before the answers.

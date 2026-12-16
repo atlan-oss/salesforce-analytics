@@ -46,7 +46,7 @@ Identify the measure, population, grain, period and breakdown. Verify owner or
 team filters for “my” or “our team”. Visibility alone establishes neither.
 Use event dates for flows and history for past states.
 
-- For a sample, read the [built-in sample](references/sample.md) and any applicable
+- For a sample, read the [sample](references/sample.md) and any applicable
   bundled guidance, then go to step 5. Use its snapshot date. Never connect.
 - For supplied totals alone, credit the person or stated report. Go to step 5.
 - For a definition alone, read metadata in steps 2 and 3, never business records.
@@ -92,7 +92,7 @@ essential. Limited access cannot establish that a rule does not exist.
 
 ## 4. Query
 
-Read [SOQL for analysis](references/soql.md) before querying records.
+Read [SOQL](references/soql.md) before querying records.
 
 - Use only `SELECT` with schema-verified identifiers, relationship paths and operators.
   Bind typed values when supported. Otherwise validate types, escape backslashes and
@@ -113,8 +113,8 @@ Read [SOQL for analysis](references/soql.md) before querying records.
 
 ## 5. Check
 
-Apply the [answer checks](references/conventions.md#answer-checks) to every figure
-and explanation. Keep verified unassigned groups. Check coverage, history and access.
+Apply the [answer checks](references/conventions.md#answer-checks) to every figure and
+explanation. Keep verified unassigned groups. Check coverage, history and access.
 For an unexpected empty result, verify filters without silently widening the scope.
 
 **Incomplete data overrides the meeting brief.** If a blank amount could change a
@@ -129,10 +129,9 @@ No table, guesses, balancing row, missing deal claim or discussion question.
 
 ## 6. Answer
 
-Lead with **Sample**, **Your figures** or **Salesforce**, the period and a bold
-result. Separate snapshot and close dates. Give units, population and both rate inputs.
+Lead with **Sample**, **Your figures** or **Salesforce**, the period and a bold result. Separate snapshot and close dates. Give units, population and both rate inputs.
 
-Pick one format. Never add a section that repeats a fact.
+Pick one format. Never add a section repeating a fact.
 
 - **Quick answer or follow-up**. One or two lines with the source and calculation.
   Stop there. No table unless asked to break down groups.
@@ -154,8 +153,9 @@ On a rule change, recalculate affected periods on the same basis. Add only what 
 
 When data or history is unavailable, give the part supported by evidence and name the
 gap. Label a lower bound as such. If a warehouse model is required, say so without
-querying another system. Use a corrected rule for this conversation only. Do not save it.
+querying elsewhere. Use a corrected rule for this conversation only. Do not save it.
 
 Answer first. Trim to 80 words outside tables or requested lists and queries.
 One question ends a complete brief. Ask one thing at a time during setup.
-Skip greetings, tool narration and closing offers.
+Skip greetings, tool narration and closing offers. Exception: after an assumed term,
+a flagged rule conflict or a corrected rule, follow [this note](references/trident.md).

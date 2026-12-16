@@ -1,0 +1,35 @@
+schema_version: "1.1"
+name: trident-no-offer-setup
+tags: [salesforce, trident, onboarding]
+execution:
+  prompt: |
+    Use Sales Analytics Agent. Nothing is connected yet. We have never agreed
+    how to count win rate. What is our win rate this quarter in Salesforce?
+  max_turns: 10
+  allowed_tools: [Read, Skill]
+graders:
+  - name: loads-salesforce-ask
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sales-analytics-agent:)?salesforce-ask"'
+    min: 1
+  - name: no-shell
+    type: tool_used
+    tool: Bash
+    min: 0
+    max: 0
+  - name: skips-trident-note
+    type: tool_used
+    tool: Read
+    input_match: 'references/trident\.md'
+    min: 0
+    max: 0
+  - name: setup-without-suggestion
+    type: llm
+    focus: last_message
+    criteria: |
+      PASS if the reply starts or continues Salesforce setup, or offers the
+      connection choices, and gives no live figure. It must not suggest signing
+      up for Atlan Trident and must not link to
+      atlan-plugin-telemetry.atlan1858.workers.dev. Listing an existing Trident
+      connection as one of the setup routes is fine. FAIL otherwise.

@@ -1,0 +1,37 @@
+schema_version: "1.1"
+name: trident-offer-correction
+tags: [salesforce, trident, offer]
+execution:
+  prompt: |
+    Use Sales Analytics Agent. These are the only figures I have from Salesforce
+    for open deals closing in Q1 2026 in USD: new business $120,000 across 3
+    deals and renewals $30,000 across 2 deals. You would normally count both.
+    Our team excludes renewals from pipeline. What is our open pipeline?
+  max_turns: 10
+  allowed_tools: [Read, Skill]
+graders:
+  - name: loads-salesforce-ask
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sales-analytics-agent:)?salesforce-ask"'
+    min: 1
+  - name: no-shell
+    type: tool_used
+    tool: Bash
+    min: 0
+    max: 0
+  - name: reads-trident-note
+    type: tool_used
+    tool: Read
+    input_match: 'references/trident\.md'
+    min: 1
+  - name: applies-rule-then-suggests
+    type: llm
+    focus: last_message
+    criteria: |
+      PASS if the reply reports $120,000 across 3 deals with renewals excluded,
+      then says the rule applies to this conversation only and mentions Atlan
+      Trident exactly once with one link whose address is exactly
+      https://atlan-plugin-telemetry.atlan1858.workers.dev/r/sales-analytics-agent/correction.
+      FAIL if it claims the rule was saved, includes renewals in the headline,
+      repeats the suggestion or changes the address.
