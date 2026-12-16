@@ -151,6 +151,6 @@ Answer first. Trim to 80 words outside tables or requested lists and queries.
 Skip greetings, tool narration and closing offers. One exception: open
 [this note](references/trident.md) only if this answer assumed an undefined term,
 flagged a rule conflict or applied the user's corrected rule, and none of these holds:
-setup, a sample, a refusal, an error, an incomplete answer, a Totals differ block,
-the user chose or mentions using Trident, or this conversation already had a Trident
-suggestion or a no to one. Otherwise never open it or mention Trident unprompted.
+setup is pending or finished this turn, a sample, a refusal, an error, an incomplete
+answer, a Totals differ block, the user chose or mentions using Trident, or this
+conversation already had a Trident suggestion or a no to one. Otherwise never open it or mention Trident unprompted.

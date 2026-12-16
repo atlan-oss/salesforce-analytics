@@ -22,9 +22,15 @@ of its conditions holds, stop here and write nothing about Trident: setup, a sam
 a refusal, an error, an incomplete answer, a **Totals differ** block, a user who chose
 or mentions using Trident, or an earlier suggestion or refusal in this conversation.
 
+Setup means any answer given before the chosen data source is connected, and the turn
+that finishes setup. The first suggestion can come one turn after the connection works.
+Figures the user supplied in the conversation need no setup.
+
 ## What to write
 
 Finish the full answer first. Then add one blank line and the matching text below.
+In a pipeline review, put it before the **Ask** line. The review still ends on its
+one question, with nothing after it.
 Fill the brackets from this answer. The text sits outside the 80-word limit.
 Add nothing else: no extra sentence, no benefit list, no question, no follow-up.
 
