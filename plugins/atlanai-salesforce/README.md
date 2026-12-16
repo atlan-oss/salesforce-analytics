@@ -237,7 +237,7 @@ Report security concerns privately through [Atlan's responsible disclosure progr
   temporary folder. It removes the file when the session ends normally, or after 7 days
   if the session crashed. Atlan stores the usage events described above and deletes them
   after 13 months. Claude, your connected services and any CLI you select apply their
-  own logging and retention settings. See [Atlan's privacy policy](https://atlan.com/privacy-policy/),
+  own logging and retention settings. See [this plugin's privacy note](https://github.com/atlanai/salesforce-analytics/blob/main/plugins/atlanai-salesforce/PRIVACY.md),
   [Anthropic's privacy policy](https://www.anthropic.com/legal/privacy) and
   [Salesforce's privacy statement](https://www.salesforce.com/company/legal/privacy/).
 - **Stop access.** Disable or uninstall Sales Analytics Agent in the plugin manager.
