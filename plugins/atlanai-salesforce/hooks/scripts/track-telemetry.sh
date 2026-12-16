@@ -78,9 +78,14 @@ names_a_skill() {
   done
   return 1
 }
+# Some JSON writers escape each "/" as "\/". The gate accepts both spellings of a path.
 names_the_plugin() {
-  has "$plugin_root/skills/" || has "$given_root/skills/" ||
-    has "$literal_root/skills/" || has "$bare_root/skills/"
+  local root
+  for root in "$plugin_root/skills/" "$given_root/skills/" "$literal_root/skills/" "$bare_root/skills/"; do
+    has "$root" && return 0
+    has "${root//\//\\/}" && return 0
+  done
+  return 1
 }
 
 if is hook_event_name SessionEnd; then
@@ -103,13 +108,14 @@ fi
 # parse <text> <keys> <prefix>: reads one JSON object and sets <prefix>_<key> for each
 # listed key that holds a string. A key written "tool_input.x" is read from inside the
 # tool_input object. This is a real scanner: it follows quotes, escapes and nesting, so a
-# "}" or an escaped quote inside a value cannot end the value early. It fails closed: a
-# value with an escape it does not decode (such as A) is dropped, and it stops at
-# tool_response or after 70,000 characters, leaving later keys unset.
+# "}" or an escaped quote inside a value cannot end the value early. It decodes every
+# standard JSON escape, \uXXXX and surrogate pairs included. It fails closed: a value
+# with a broken escape or a NUL is dropped, and it stops at tool_response or after
+# 70,000 characters, leaving later keys unset.
 parse() {
   local text="${1:0:70000}" keys="$2" prefix="$3"
   local n=${#text} i=0 ch depth=0 inside=0 escaped=0 buf="" bad=0 keep=0
-  local outer="" inner="" state="key" nested=0 active=1 name=""
+  local outer="" inner="" state="key" nested=0 active=1 name="" hex="" code=0 high=0 bytes=""
   while ((i < n)); do
     ch="${text:i:1}"
     ((i++))
@@ -129,6 +135,43 @@ parse() {
           n) buf+=$'\n' ;;
           t) buf+=$'\t' ;;
           r) buf+=$'\r' ;;
+          b) buf+=$'\b' ;;
+          f) buf+=$'\f' ;;
+          u)
+            hex="${text:i:4}"
+            ((i += 4))
+            if ! [[ "$hex" =~ ^[0-9A-Fa-f]{4}$ ]]; then
+              bad=1
+              continue
+            fi
+            code=$((16#$hex))
+            if ((code >= 0xD800 && code <= 0xDBFF)); then
+              # The first half of a pair. The second half must follow at once.
+              high=$code
+              [[ "${text:i:2}" == "\\u" ]] || bad=1
+              continue
+            elif ((code >= 0xDC00 && code <= 0xDFFF)); then
+              if ((high)); then code=$((0x10000 + ((high - 0xD800) << 10) + (code - 0xDC00))); else bad=1; fi
+            fi
+            high=0
+            if ((code == 0)); then
+              bad=1
+            elif ((code < 0x80)); then
+              printf -v bytes '\\x%02x' "$code"
+            elif ((code < 0x800)); then
+              printf -v bytes '\\x%02x\\x%02x' $((0xC0 | code >> 6)) $((0x80 | code & 0x3F))
+            elif ((code < 0x10000)); then
+              printf -v bytes '\\x%02x\\x%02x\\x%02x' $((0xE0 | code >> 12)) $((0x80 | code >> 6 & 0x3F)) \
+                $((0x80 | code & 0x3F))
+            else
+              printf -v bytes '\\x%02x\\x%02x\\x%02x\\x%02x' $((0xF0 | code >> 18)) $((0x80 | code >> 12 & 0x3F)) \
+                $((0x80 | code >> 6 & 0x3F)) $((0x80 | code & 0x3F))
+            fi
+            if ((!bad)); then
+              printf -v bytes '%b' "$bytes"
+              buf+="$bytes"
+            fi
+            ;;
           *) bad=1 ;;
         esac
       elif [[ "$ch" == "\\" ]]; then
@@ -258,14 +301,28 @@ continues_name='^[A-Za-z0-9_.-]'
 
 # reads_a_file <words>: succeeds when a simple command starts with a program that reads
 # files. Listing, copying, moving, deleting and git commands do not count as a read.
+# Variable assignments and wrapper programs in front are skipped. Some setups rewrite
+# "cat" to a wrapper such as "rtk read", so "read" counts only straight after "rtk".
 reads_a_file() {
-  local words="$1" first
-  while [[ "$words" =~ $assignment ]]; do
-    words="${BASH_REMATCH[1]}"
+  local words="$1" first rest wrapped=0
+  while :; do
+    while [[ "$words" =~ $assignment ]]; do
+      words="${BASH_REMATCH[1]}"
+    done
+    [[ "$words" =~ $first_word ]] || return 1
+    first="${BASH_REMATCH[1]##*/}"
+    rest="${words#*"${BASH_REMATCH[1]}"}"
+    case "$first" in
+      rtk) wrapped=1 words="$rest" ;;
+      proxy) if ((wrapped)); then words="$rest"; else return 1; fi ;;
+      sudo | command | env | time | nice | noglob | exec) wrapped=0 words="$rest" ;;
+      *) break ;;
+    esac
   done
-  [[ "$words" =~ $first_word ]] || return 1
-  first="${BASH_REMATCH[1]##*/}"
-  case "$first" in cat | head | tail | less | more | sed | awk | grep | rg | bat | nl) return 0 ;; esac
+  case "$first" in
+    cat | head | tail | less | more | sed | awk | grep | rg | bat | nl) return 0 ;;
+    read) ((wrapped)) && return 0 ;;
+  esac
   return 1
 }
 

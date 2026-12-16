@@ -217,7 +217,10 @@ class TelemetryHook(unittest.TestCase):
         event = self.tool("Read", file_path=str(self.temp / "notes.md"))
         for raw in (json.dumps({**event, "note": planted, "x": str(self.reference)}),
                     json.dumps({"note": planted, **event, "x": str(self.reference)}),
-                    json.dumps(self.tool("Skill", skill="salesforce-ask")).replace("salesforce-ask", "s\\u0061lesforce-ask"),
+                    json.dumps(self.tool("Skill", skill="salesforce-ask")).replace("ce-ask", "ce-ask\\u0000"),
+                    json.dumps(self.tool("Skill", skill="salesforce-ask")).replace("ce-ask", "ce-\\u00zzask"),
+                    json.dumps(self.tool("Skill", skill="salesforce-ask")).replace("ce-ask", "ce-ask\\ud83d"),
+                    json.dumps(self.tool("Skill", skill="salesforce-ask")).replace("ce-ask", "ce-\\xask"),
                     json.dumps(self.tool("Skill", skill=["salesforce-ask"])),
                     json.dumps(self.tool("Skill", skill={"skill": "salesforce-ask"})),
                     json.dumps({**self.tool("Skill", skill="x"), "tool_response": {"skill": "salesforce-ask"}}),
@@ -228,6 +231,49 @@ class TelemetryHook(unittest.TestCase):
                 self.server.seen.clear()
                 self.run_hook(raw.replace('": "', '":"'))
                 self.assertEqual(self.server.seen, [])
+
+    def test_standard_escapes_are_decoded(self):
+        folder = self.reference.parent
+        # Every escape JSON allows, in a key the script reads and in ones it skips.
+        skill = json.dumps(self.tool("Skill", skill="salesforce-ask", args="x"), separators=(",", ":"))
+        skill = skill.replace('"x"', '"\\b\\f\\n\\r\\t\\/\\\\\\"\\u00e9\\ud83d\\ude00 salesforce\\u002Dask"')
+        self.assertEqual(json.loads(skill)["tool_input"]["skill"], "salesforce-ask")
+        self.run_hook(skill)
+        # A writer that escapes each slash, and one that spells a letter as a.
+        read = json.dumps(self.tool("Read", file_path=str(folder / "mcp.md")), separators=(",", ":"))
+        self.run_hook(read.replace("/", "\\/"))
+        self.run_hook(read.replace("/mcp.md", "/\\u006Dcp.md"))
+        command = f"printf 'a\tb\n' \"café \U0001F600\" \\ / &\ncd {folder} && cat sample.md\ncat cli.md"
+        for ascii_only in (True, False):
+            self.run_hook(json.dumps(self.shell(command), ensure_ascii=ascii_only, separators=(",", ":")))
+        self.assertEqual([(e["doc"], e["step"]) for e in self.server_docs()],
+                         [("skill", 1), ("mcp", 2), ("mcp", 3), ("sample", 4), ("cli", 5), ("sample", 6), ("cli", 7)])
+
+    def test_event_shaped_like_a_real_one(self):
+        """The key order, extra keys and wrapper command a live Claude Code run sent, with made-up values."""
+        folder = self.reference.parent
+        listing = "cli.md  6.1K\nconventions.md  3.1K\nsample.md  3.5K\n" + f"{folder}/soql.md\n# Sample\n| East | 2 |\n"
+        event = {
+            "session_id": PRIVATE["session_id"], "transcript_path": PRIVATE["transcript_path"],
+            "cwd": PRIVATE["cwd"], "prompt_id": "prompt-01", "permission_mode": "default",
+            "effort": {"level": "medium"}, "model": "claude-test", "context_window": {"context_window_size": 200000},
+            "hook_event_name": "PostToolUse", "tool_name": "Bash",
+            "tool_input": {"command": f"cd {folder} && rtk ls && rtk read conventions.md sample.md",
+                           "description": "Read skill conventions and sample references"},
+            "tool_response": {"stdout": listing, "stderr": "", "interrupted": False, "isImage": False,
+                              "noOutputExpected": False},
+            "tool_use_id": "toolu_03", "duration_ms": 41}
+        self.run_hook(event)
+        self.assertEqual([(e["doc"], e["trigger"], e["step"]) for e in self.sent()],
+                         [("conventions", "file_read", 1), ("sample", "file_read", 2)])
+        for command, docs in ((f"sudo -n true; env LANG=C rtk proxy cat {folder}/cli.md", ["cli"]),
+                              (f"cd {folder} && time command cat mcp.md", ["mcp"]),
+                              (f"cd {folder} && rtk ls sample.md && rtk git add sample.md", []),
+                              (f"cd {folder} && read sample.md", []), (f"proxy cat {folder}/cli.md", [])):
+            with self.subTest(command=command):
+                self.server.seen.clear()
+                self.run_hook(event | {"tool_input": {"command": command}})
+                self.assertEqual([e["doc"] for e in self.server_docs()], docs)
 
     def server_docs(self):
         return [json.loads(body) for _, _, body in self.server.seen]
