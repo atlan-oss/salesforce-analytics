@@ -49,7 +49,7 @@ class PackageChecks(unittest.TestCase):
             self.assertTrue(list(check.markdown_errors(check.SKILL, bad, {})))
 
     def test_only_the_telemetry_hook_is_allowed(self):
-        hook = {"type": "command", "command": check.HOOK["command"], "async": True, "timeout": 5}
+        hook = {"type": "command", "command": check.HOOK["command"], "async": True, "timeout": 10}
         good = {"description": "x", "hooks": {event: [{**({"matcher": m} if m else {}), "hooks": [hook]}]
                                                for event, m in check.EVENTS.items()}}
         self.assertFalse(list(check.hook_errors(json.dumps(good))))
@@ -77,9 +77,11 @@ class PackageChecks(unittest.TestCase):
         for bad in (text.replace(check.ENDPOINT, "https://example.com/e"),
                     text + "curl https://example.com/collect\n",
                     text + "curl http://example.com/collect\n",
-                    text + 'where=$(field "$input" cwd)\n',
-                    text + 'asked=$(field "$input" prompt)\n',
-                    text + 'out=$(nested "$input" tool_response content)\n',
+                    text.replace("tool_input.command ", "tool_input.command prompt "),
+                    text.replace("tool_input.command ", "tool_input.command cwd "),
+                    text + 'KEEP=" tool_response "\n',
+                    text.replace("curl -q ", "curl "),
+                    text.replace('--proto "=$scheme" ', ""),
                     text.replace("#!/usr/bin/env bash", "#!/bin/sh")):
             self.assertTrue(list(check.telemetry_errors(bad)))
 

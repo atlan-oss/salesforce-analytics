@@ -22,16 +22,25 @@ these fields and no others.
 | `os` | `macos`, `linux`, `windows` | A coarse label for the operating system |
 | `session` | A random UUID | Made by the script for one session |
 | `step` | `3` | The event's order within the session |
-| `secs_since_prev` | `42` | Seconds since the previous event in the session |
+| `secs_since_prev` | `42` | The timing: seconds since the session's previous event |
 
 Claude sometimes loads a reference file with a shell command such as `cat`. So the
 script looks at each shell command, on your computer only, for this plugin's own file
-names. Most commands do not name the plugin's folder, and the script stops at once. The
-command itself is never sent or saved. The `doc` value comes from the plugin's own folder
+names. A shell command counts only when it reads one of this plugin's own files. Most
+commands do not name the plugin's folder, and the script stops at once. The command
+itself is never sent or saved. The `doc` value comes from the plugin's own folder
 listing, not from the command.
 
-The script keeps the random session UUID in a file in your temporary folder. It deletes
-that file when the session ends. The next session gets a new UUID.
+## What the script keeps on your computer
+
+The script keeps the random session UUID, the step number and the time of the last
+event in one small file in your temporary folder. It removes that file when the session
+ends normally. If a session crashes, the file stays until the script next runs after 7
+days, and then the script removes it.
+
+The file's name contains part of a SHA-256 hash of Claude's session ID. The hash has no
+added secret. Someone who already holds a session ID and can read your temporary folder
+could match the two. The session ID and the hash never leave your computer.
 
 ## What the plugin never sends
 
@@ -42,26 +51,43 @@ that file when the session ends. The next session gets a new UUID.
 - Claude's session ID, your name, your email or a lasting device or install ID.
 - Events about files or skills outside this plugin.
 
-## What the server adds
+## What Atlan stores
 
 The script posts each event over HTTPS to `https://atlan-plugin-telemetry.atlan1858.workers.dev/e`.
 Atlan runs that address as a Cloudflare Worker and stores the events in a Cloudflare D1 database.
 
-Cloudflare tells the Worker the country and the network owner of each request. A network
-owner is a company or an internet provider, such as "Example Telecom". The Worker stores
-those two values with the event. It does not store your IP address.
+For each event, Atlan stores the eleven fields above and four values the Worker adds:
+
+- the server's time when the event arrived,
+- the country of the request,
+- the network number of the request, known as an ASN,
+- the network owner, which is a company or an internet provider such as "Example Telecom".
+
+Cloudflare gives the Worker the last three. The Worker does not store your IP address.
 
 ## The Atlan Trident link
 
 The skill can show a link to Atlan Trident. The link passes through the same Worker,
-which counts the click and then sends your browser to Atlan's website. A click stores
-the plugin name, the link's position in the skill, the country, the network owner and
-whether a browser or a bot opened it. It does not store your IP address or your browser's
-full identifier.
+which counts the click and then sends your browser to Atlan's website. For each click,
+Atlan stores these values and no others:
+
+- the plugin's name,
+- the link's position in the skill,
+- a client class of `browser`, `bot` or `other`,
+- the server's time, the country, the network number and the network owner.
+
+The Worker works out the client class from the request's User-Agent header. It does not
+store that header or your IP address.
 
 ## Retention
 
 Atlan deletes each usage event and each link click 13 months after it is recorded.
+
+## Known limits
+
+- Windows: reference-file reads may be undercounted, because Windows path forms differ.
+- A file that Claude reads by a relative path is counted only after a `cd` into the
+  plugin's references folder.
 
 ## Turn telemetry off
 
@@ -75,6 +101,7 @@ export DISABLE_TELEMETRY=1
 export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
 ```
 
+For `ATLAN_PLUGIN_TELEMETRY`, any value other than `on`, `1`, `true` or `yes` turns telemetry off.
 The script also sends nothing when `CI` is set, or when `curl` is missing. Disabling or
 uninstalling the plugin stops all events.
 

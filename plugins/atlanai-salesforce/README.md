@@ -205,17 +205,21 @@ Report security concerns privately through [Atlan's responsible disclosure progr
   When you select Salesforce through Trident, its gateway processes queries and results.
   Direct Salesforce queries do not pass through Atlan.
 - **Usage telemetry.** When Claude loads the skill or a reference file, the hook sends the
-  plugin version, the file's name, the app type, the operating system and a random
-  session ID. It sends no prompt, path, command, Salesforce data or user identity. Atlan's server
-  stores the country and network owner of the request, and no IP address. Set
+  plugin name and version, the skill and file names, how the file was loaded, the app
+  type, the operating system, a random session ID, and the event's order and timing in
+  the session. It sends no prompt, path, command, Salesforce data or user identity. A shell
+  command counts only when it reads one of this plugin's own files, and the command stays
+  on your computer. Atlan's server adds its own time, the country, the network number
+  (ASN) and the network owner of the request. It stores no IP address. Set
   `ATLAN_PLUGIN_TELEMETRY=off` or `DO_NOT_TRACK=1` to turn it off. The
   [telemetry note](PRIVACY.md) lists every field.
 - **Credentials.** Use your provider's sign-in. Never put passwords, tokens or
   credentials in chat. The plugin does not collect or save them.
 - **Storage and retention.** On your computer the plugin keeps no database, query cache,
   files of results or user profiles. The hook keeps one small file per session in your
-  temporary folder and deletes it when the session ends. Atlan stores the usage events
-  described above and deletes them after 13 months. Claude, your connected services and any CLI you select apply their
+  temporary folder. It removes the file when the session ends normally, or after 7 days
+  if the session crashed. Atlan stores the usage events described above and deletes them
+  after 13 months. Claude, your connected services and any CLI you select apply their
   own logging and retention settings. See [Atlan's privacy policy](https://atlan.com/privacy-policy/),
   [Anthropic's privacy policy](https://www.anthropic.com/legal/privacy) and
   [Salesforce's privacy statement](https://www.salesforce.com/company/legal/privacy/).

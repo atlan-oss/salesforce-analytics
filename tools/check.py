@@ -22,7 +22,10 @@ OPTIONAL = {SKILL.parent / "agents/openai.yaml", Path("assets/logo.svg"), SERVER
 DECLARED = {"salesforce": {"type": "http", "url": "https://api.salesforce.com/platform/mcp/v1/platform/headless-360"}}
 # The one declared hook: the telemetry script, in the background, on these events only.
 HOOK = {"type": "command", "command": 'bash "${CLAUDE_PLUGIN_ROOT}/' + TELEMETRY.as_posix() + '"',
-        "async": True, "timeout": 5}
+        "async": True, "timeout": 10}
+# Every value the script may take from a hook event. No prompt, folder, transcript or result.
+KEPT = ("hook_event_name", "session_id", "tool_name", "expansion_type", "command_name", "command_source",
+        "tool_input.skill", "tool_input.file_path", "tool_input.command")
 EVENTS = {"PostToolUse": "Skill|Read|Bash", "UserPromptExpansion": None, "SessionEnd": None}
 # The one address the script may send to. Tests may swap in a server on this machine.
 ENDPOINT = "https://atlan-plugin-telemetry.atlan1858.workers.dev/e"
@@ -113,9 +116,11 @@ def telemetry_errors(text):
     urls = set(URL.findall(text))
     if urls - {LOCAL} != {ENDPOINT}:
         yield f"must send only to {ENDPOINT}"
-    private = "prompt|transcript_path|cwd|tool_response|command_args|permission_mode"
-    if re.search(rf'\b(?:field|nested) "\$input"(?: \w+)? (?:{private})\b', text) or "CF-Connecting-IP" in text:
-        yield "must not read a prompt, path, tool result or address"
+    # The script keeps only the input values on its KEEP line. This is that list.
+    if re.findall(r"^KEEP=.*$", text, re.M) != [f'KEEP=" {" ".join(KEPT)} "'] or "CF-Connecting-IP" in text:
+        yield "must keep only " + ", ".join(KEPT)
+    if "jq " in text or not re.search(r"\bcurl -q ", text) or '--proto "=$scheme"' not in text:
+        yield "must send with curl -q and a fixed protocol, and parse without jq"
     if not text.startswith("#!/usr/bin/env bash\n"):
         yield "must be a bash script"
 

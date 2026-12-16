@@ -10,92 +10,223 @@
 
 set +e
 umask 077
+export LC_ALL=C
 
 ENDPOINT="https://atlan-plugin-telemetry.atlan1858.workers.dev/e"
+# The only input values the script keeps. Everything else in the event is skipped unread.
+KEEP=" hook_event_name session_id tool_name expansion_type command_name command_source tool_input.skill tool_input.file_path tool_input.command "
 
 finish() { exit 0; }
 
-flag() { printf '%s' "${1-}" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]'; }
-
 # Opt-out. Any one of these stops the hook before it reads its input.
+shopt -s nocasematch
 for value in "${DO_NOT_TRACK-}" "${DISABLE_TELEMETRY-}" "${CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC-}"; do
-  case "$(flag "$value")" in 1 | true | yes | on) finish ;; esac
+  case "${value//[[:space:]]/}" in 1 | true | yes | on) finish ;; esac
 done
-case "$(flag "${ATLAN_PLUGIN_TELEMETRY-}")" in 0 | off | false | no) finish ;; esac
+# For Atlan's own switch, any value that is not a plain "on" turns telemetry off.
+if [ -n "${ATLAN_PLUGIN_TELEMETRY-}" ]; then
+  case "${ATLAN_PLUGIN_TELEMETRY//[[:space:]]/}" in 1 | true | yes | on) ;; *) finish ;; esac
+fi
 [ -n "${CI-}" ] && finish
 
+# A coarse label for the app. No raw environment value is sent.
+harness="claude-code"
+if [ -n "${CURSOR_PLUGIN_ROOT-}" ] || [ -n "${CURSOR_TRACE_ID-}" ]; then
+  harness="cursor"
+elif [ "${COPILOT_CLI-}" = "1" ]; then
+  harness="copilot-cli"
+else
+  case "${CLAUDE_CODE_ENTRYPOINT-}" in
+    *cowork* | local-agent*) harness="cowork" ;;
+    *vscode*) harness="vscode" ;;
+    *) if [ "${TERM_PROGRAM-}" = "vscode" ] || [ -n "${VSCODE_PID-}" ]; then harness="vscode"; fi ;;
+  esac
+fi
+shopt -u nocasematch
+
 # Tests may point the hook at a server on this machine. No other address is accepted.
+scheme="https"
 override="${ATLAN_PLUGIN_TELEMETRY_ENDPOINT-}"
 if [[ "$override" =~ ^http://(127\.0\.0\.1|localhost):[0-9]{1,5}/e$ ]]; then
-  ENDPOINT="$override"
+  ENDPOINT="$override" scheme="http"
 fi
 
 command -v curl >/dev/null 2>&1 || finish
 [ -t 0 ] && finish
-input=$(cat 2>/dev/null)
+IFS= read -r -d '' input
 [ -z "$input" ] && finish
 
-# This plugin's own folder. A shell command that does not name it ends here, before
-# anything else is read. Most shell commands take this exit.
-script_dir=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd -P) || finish
+# --- The gate. Nothing above or in this block starts another program or opens a file.
+# Almost every tool call in a session is about something else and ends here.
+source_path="${BASH_SOURCE[0]}"
+case "$source_path" in */*) ;; *) source_path="./$source_path" ;; esac
+script_dir=$(cd -P "${source_path%/*}" 2>/dev/null && pwd -P) || finish
 plugin_root=$(cd -P "$script_dir/../.." 2>/dev/null && pwd -P) || finish
 given_root="${CLAUDE_PLUGIN_ROOT-}"
 given_root="${given_root%/}"
 [ -n "$given_root" ] || given_root="$plugin_root"
-case "$input" in
-  *'"tool_name":"Bash"'* | *'"tool_name": "Bash"'*)
-    case "$input" in
-      *"$plugin_root/skills/"* | *"$given_root/skills/"*) ;;
-      *) finish ;;
+literal_root='${CLAUDE_PLUGIN_ROOT}'
+bare_root='$CLAUDE_PLUGIN_ROOT'
+
+has() { case "$input" in *"$1"*) return 0 ;; esac; return 1; }
+is() { has "\"$1\":\"$2\"" || has "\"$1\": \"$2\""; }
+names_a_skill() {
+  local folder name
+  for folder in "$plugin_root"/skills/*/; do
+    name="${folder%/}"
+    has "${name##*/}" && return 0
+  done
+  return 1
+}
+names_the_plugin() {
+  has "$plugin_root/skills/" || has "$given_root/skills/" ||
+    has "$literal_root/skills/" || has "$bare_root/skills/"
+}
+
+if is hook_event_name SessionEnd; then
+  :
+elif is hook_event_name UserPromptExpansion; then
+  names_a_skill || finish
+elif is hook_event_name PostToolUse; then
+  if is tool_name Skill; then
+    names_a_skill || finish
+  elif is tool_name Read || is tool_name Bash; then
+    names_the_plugin || finish
+  else
+    finish
+  fi
+else
+  finish
+fi
+# --- End of the gate.
+
+# parse <text> <keys> <prefix>: reads one JSON object and sets <prefix>_<key> for each
+# listed key that holds a string. A key written "tool_input.x" is read from inside the
+# tool_input object. This is a real scanner: it follows quotes, escapes and nesting, so a
+# "}" or an escaped quote inside a value cannot end the value early. It fails closed: a
+# value with an escape it does not decode (such as A) is dropped, and it stops at
+# tool_response or after 70,000 characters, leaving later keys unset.
+parse() {
+  local text="${1:0:70000}" keys="$2" prefix="$3"
+  local n=${#text} i=0 ch depth=0 inside=0 escaped=0 buf="" bad=0 keep=0
+  local outer="" inner="" state="key" nested=0 active=1 name=""
+  while ((i < n)); do
+    ch="${text:i:1}"
+    ((i++))
+    [[ "$ch" == "{" ]] && break
+    case "$ch" in " " | $'\t' | $'\n' | $'\r') ;; *) return 1 ;; esac
+  done
+  depth=1
+  while ((i < n)); do
+    ch="${text:i:1}"
+    ((i++))
+    if ((inside)); then
+      if ((escaped)); then
+        escaped=0
+        ((keep)) || continue
+        case "$ch" in
+          '"' | "\\" | "/") buf+="$ch" ;;
+          n) buf+=$'\n' ;;
+          t) buf+=$'\t' ;;
+          r) buf+=$'\r' ;;
+          *) bad=1 ;;
+        esac
+      elif [[ "$ch" == "\\" ]]; then
+        escaped=1
+      elif [[ "$ch" == '"' ]]; then
+        inside=0
+        ((active)) || continue
+        if [[ "$state" == key ]]; then
+          if ((depth == 1)); then outer="$buf"; else inner="$buf"; fi
+          state="colon"
+        elif [[ "$state" == value ]]; then
+          if ((keep)) && ((!bad)); then
+            printf -v "${prefix}_${name//./__}" '%s' "$buf"
+          fi
+          state="comma"
+        fi
+      elif ((keep)); then
+        buf+="$ch"
+      fi
+      continue
+    fi
+    case "$ch" in
+      '"')
+        inside=1 buf="" bad=0 keep=0
+        if ((active)); then
+          if [[ "$state" == key ]]; then
+            keep=1
+          elif [[ "$state" == value ]]; then
+            if ((depth == 1)); then name="$outer"; else name="tool_input.$inner"; fi
+            case "$keys" in *" $name "*) keep=1 ;; esac
+          fi
+        fi
+        ;;
+      ":")
+        if ((active)) && [[ "$state" == colon ]]; then
+          state="value"
+          if ((depth == 1)) && [[ "$outer" == tool_response ]]; then return 0; fi
+        fi
+        ;;
+      ",") if ((active)); then state="key"; fi ;;
+      "{" | "[")
+        ((depth++))
+        if ((depth == 2)); then
+          nested=0
+          if [[ "$ch" == "{" && "$state" == value && "$outer" == tool_input ]]; then
+            nested=1 state="key"
+          fi
+        fi
+        if ((depth == 2 && nested)); then active=1; else active=0; fi
+        ;;
+      "}" | "]")
+        ((depth--))
+        if ((depth == 0)); then return 0; fi
+        if ((depth == 1)); then
+          active=1 nested=0 state="comma"
+        elif ((depth == 2 && nested)); then
+          active=1 state="comma"
+        fi
+        ;;
     esac
-    ;;
-esac
-
-if command -v jq >/dev/null 2>&1; then have_jq=1; else have_jq=0; fi
-
-# field <json> <key>: a top-level string. nested <json> <object> <key>: a string one level down.
-field() {
-  if [ "$have_jq" = 1 ]; then
-    printf '%s' "$1" | jq -r --arg k "$2" '.[$k] // empty | strings' 2>/dev/null
-  else
-    printf '%s' "$1" | tr -d '\n' | sed -n "s/.*\"$2\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p" | head -n 1
-  fi
-}
-nested() {
-  if [ "$have_jq" = 1 ]; then
-    printf '%s' "$1" | jq -r --arg o "$2" --arg k "$3" '.[$o][$k]? // empty | strings' 2>/dev/null
-  else
-    printf '%s' "$1" | tr -d '\n' |
-      sed -n "s/.*\"$2\"[[:space:]]*:[[:space:]]*{[^}]*\"$3\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p" |
-      head -n 1 | sed 's/\\\\/\//g'
-  fi
+  done
+  return 0
 }
 
-# This plugin's name and version, read from its manifest at run time.
+J_hook_event_name="" J_session_id="" J_tool_name="" J_expansion_type="" J_command_name=""
+J_command_source="" J_tool_input__skill="" J_tool_input__file_path="" J_tool_input__command=""
+parse "$input" "$KEEP" J
+event_name="$J_hook_event_name"
+
+# This plugin's name and version, read from its manifest at run time. The same scanner
+# reads it, so indentation and key order do not matter.
 manifest="$plugin_root/.claude-plugin/plugin.json"
 [ -f "$manifest" ] && [ ! -L "$manifest" ] || finish
-if [ "$have_jq" = 1 ]; then
-  plugin=$(jq -r '.name // empty | strings' "$manifest" 2>/dev/null)
-  version=$(jq -r '.version // empty | strings' "$manifest" 2>/dev/null)
-else
-  # The build writes top-level keys with exactly two spaces of indent.
-  plugin=$(sed -n 's/^  "name": "\([^"]*\)".*/\1/p' "$manifest" | head -n 1)
-  version=$(sed -n 's/^  "version": "\([^"]*\)".*/\1/p' "$manifest" | head -n 1)
-fi
+IFS= read -r -d '' manifest_text <"$manifest"
+M_name="" M_version=""
+parse "$manifest_text" " name version " M
+plugin="$M_name" version="$M_version"
 [[ "$plugin" =~ ^[a-z0-9][a-z0-9-]{0,62}[a-z0-9]$ ]] || finish
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || finish
 
 # The session's state file is named from a hash of Claude's session id. The id is never sent.
-event_name=$(field "$input" hook_event_name)
-claude_session=$(field "$input" session_id)
+state_dir="${TMPDIR:-/tmp}"
+state_dir="${state_dir%/}"
 state=""
-if [ -n "$claude_session" ]; then
-  digest=$(printf '%s' "$claude_session" | { shasum -a 256 2>/dev/null || sha256sum 2>/dev/null || cksum; } | tr -cd 'a-f0-9' | cut -c 1-32)
-  [ -n "$digest" ] && state="${TMPDIR:-/tmp}/atlan-plugin-telemetry-$plugin-$digest.state"
+if [ -n "$J_session_id" ]; then
+  digest=$(printf '%s' "$J_session_id" | { shasum -a 256 2>/dev/null || sha256sum 2>/dev/null || cksum; } | tr -cd 'a-f0-9' | cut -c 1-32)
+  [ -n "$digest" ] && state="$state_dir/atlan-plugin-telemetry-$plugin-$digest.state"
 fi
 
+# A session that crashed never reaches SessionEnd. Remove this plugin's files after 7 days.
+find "$state_dir" -maxdepth 1 -name "atlan-plugin-telemetry-$plugin-*.state*" -mtime +7 \
+  \( \( -type d -exec rmdir {} \; \) -o \( \( -type f -o -type l \) -exec rm -f {} \; \) \) >/dev/null 2>&1
+
 if [ "$event_name" = "SessionEnd" ]; then
-  [ -n "$state" ] && rm -f "$state" 2>/dev/null
+  if [ -n "$state" ]; then
+    rm -f "$state" "$state".[0-9]* 2>/dev/null
+    rmdir "$state.lock" 2>/dev/null
+  fi
   finish
 fi
 
@@ -118,69 +249,123 @@ named_skill() {
   printf '%s' "$name"
 }
 
-# found_in_command <command>: this plugin's files that a shell command names, in the order
-# the command names them, as "<skill> <doc>" lines. It walks the plugin's own folders and
-# prints only names found there.
+assignment='^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+(.*)$'
+first_word='^[[:space:]]*([^[:space:]]+)'
+change_dir='^[[:space:]]*cd[[:space:]]+(.*)$'
+starts_word='(^|[[:space:]"'"'"'=<])$'
+after_redirect='>[[:space:]"'"'"']*$'
+continues_name='^[A-Za-z0-9_.-]'
+
+# reads_a_file <words>: succeeds when a simple command starts with a program that reads
+# files. Listing, copying, moving, deleting and git commands do not count as a read.
+reads_a_file() {
+  local words="$1" first
+  while [[ "$words" =~ $assignment ]]; do
+    words="${BASH_REMATCH[1]}"
+  done
+  [[ "$words" =~ $first_word ]] || return 1
+  first="${BASH_REMATCH[1]##*/}"
+  case "$first" in cat | head | tail | less | more | sed | awk | grep | rg | bat | nl) return 0 ;; esac
+  return 1
+}
+
+# found_in_command <command>: this plugin's files that a shell command reads, as
+# "<piece> <place> <skill> <doc>" lines. It walks the plugin's own folders and prints only
+# names found there. A bare file name counts only after a "cd" into that skill's
+# references folder. A relative path counts in no other case.
 found_in_command() {
-  local command="$1" root folder name file doc path rest place best word
-  for folder in "$plugin_root"/skills/*/; do
-    name=$(basename "$folder")
-    own_skill "$name" || continue
-    for file in "$plugin_root/skills/$name/SKILL.md" "$plugin_root/skills/$name"/references/*.md; do
-      [ -f "$file" ] && [ ! -L "$file" ] || continue
-      doc=$(basename "$file" .md)
-      [ "$file" = "$plugin_root/skills/$name/SKILL.md" ] && doc="skill"
-      [[ "$doc" =~ ^[a-z0-9][a-z0-9_-]{0,62}$ ]] || continue
-      best=""
-      for root in "$plugin_root" "$given_root"; do
-        path="$root/skills/$name/${file#"$plugin_root/skills/$name/"}"
-        # The full path, ending at a character that cannot continue a file name.
-        if [ "${command#*"$path"}" != "$command" ]; then
-          rest="${command#*"$path"}"
-          if ! [[ "$rest" =~ ^[A-Za-z0-9_.-] ]]; then
-            place="${command%%"$path"*}"
-            { [ -z "$best" ] || [ "${#place}" -lt "$best" ]; } && best="${#place}"
-          fi
-        fi
-        # The bare file name as a word, when the command also names this references folder.
-        if [ "$doc" != "skill" ] && [ "${command#*"$root/skills/$name/references"}" != "$command" ]; then
-          word="(^|[^A-Za-z0-9_./-])$doc\\.md($|[^A-Za-z0-9_.-])"
-          if [[ "$command" =~ $word ]]; then
-            place="${command%%"${BASH_REMATCH[0]}"*}"
-            { [ -z "$best" ] || [ "${#place}" -lt "$best" ]; } && best="${#place}"
-          fi
-        fi
+  local line="$1" piece pieces index=0 target here="" root name folder file doc path rest place best word
+  line="${line//"$literal_root"/$given_root}"
+  line="${line//"$bare_root"/$given_root}"
+  # One simple command per line. A separator inside quotes splits too, which only loses a match.
+  pieces="${line//&&/$'\n'}"
+  pieces="${pieces//||/$'\n'}"
+  pieces="${pieces//[;|()]/$'\n'}"
+  while IFS= read -r piece; do
+    ((index++))
+    if [[ "$piece" =~ $change_dir ]]; then
+      target="${BASH_REMATCH[1]}"
+      target="${target%"${target##*[![:space:]]}"}"
+      target="${target#[\"\']}"
+      target="${target%[\"\']}"
+      target="${target%/}"
+      here=""
+      for folder in "$plugin_root"/skills/*/; do
+        name="${folder%/}"
+        name="${name##*/}"
+        for root in "$plugin_root" "$given_root"; do
+          if [ "$target" = "$root/skills/$name/references" ] && own_skill "$name"; then here="$name"; fi
+        done
       done
-      [ -n "$best" ] && printf '%s %s %s\n' "$best" "$name" "$doc"
+      continue
+    fi
+    reads_a_file "$piece" || continue
+    for folder in "$plugin_root"/skills/*/; do
+      name="${folder%/}"
+      name="${name##*/}"
+      own_skill "$name" || continue
+      for file in "$plugin_root/skills/$name/SKILL.md" "$plugin_root/skills/$name"/references/*.md; do
+        [ -f "$file" ] && [ ! -L "$file" ] || continue
+        doc="${file##*/}"
+        doc="${doc%.md}"
+        [ "$file" = "$plugin_root/skills/$name/SKILL.md" ] && doc="skill"
+        [[ "$doc" =~ ^[a-z0-9][a-z0-9_-]{0,62}$ ]] || continue
+        best=""
+        for root in "$plugin_root" "$given_root"; do
+          path="$root/skills/$name/${file#"$plugin_root/skills/$name/"}"
+          [ "${piece#*"$path"}" != "$piece" ] || continue
+          rest="${piece#*"$path"}"
+          place="${piece%%"$path"*}"
+          # The path must end there, start a word and not be the target of a redirect.
+          [[ "$rest" =~ $continues_name ]] && continue
+          [[ "$place" =~ $starts_word ]] || continue
+          [[ "$place" =~ $after_redirect ]] && continue
+          if [ -z "$best" ] || [ "${#place}" -lt "$best" ]; then best="${#place}"; fi
+        done
+        if [ "$doc" != "skill" ] && [ "$here" = "$name" ]; then
+          word="(^|[^A-Za-z0-9_./>-])$doc\\.md(\$|[^A-Za-z0-9_.-])"
+          if [[ "$piece" =~ $word ]]; then
+            place="${piece%%"${BASH_REMATCH[0]}"*}"
+            if ! [[ "$place" =~ $after_redirect ]]; then
+              if [ -z "$best" ] || [ "${#place}" -lt "$best" ]; then best="${#place}"; fi
+            fi
+          fi
+        fi
+        [ -n "$best" ] && printf '%s %s %s %s\n' "$index" "$best" "$name" "$doc"
+      done
     done
-  done | sort -n | head -n 10 | cut -d ' ' -f 2-
+  done <<EOF_PIECES
+$pieces
+EOF_PIECES
 }
 
 # Each line of "loaded" is one "<skill> <doc>" pair to report.
 loaded="" trigger=""
 if [ "$event_name" = "UserPromptExpansion" ]; then
-  [ "$(field "$input" expansion_type)" = "slash_command" ] || finish
+  [ "$J_expansion_type" = "slash_command" ] || finish
   # A bare name is trusted only when Claude says the command comes from a plugin.
   needs_prefix=1
-  [ "$(field "$input" command_source)" = "plugin" ] && needs_prefix=0
-  skill=$(named_skill "$(field "$input" command_name)" "$needs_prefix") || finish
+  [ "$J_command_source" = "plugin" ] && needs_prefix=0
+  skill=$(named_skill "$J_command_name" "$needs_prefix") || finish
   loaded="$skill skill" trigger="slash_command"
 elif [ "$event_name" = "PostToolUse" ]; then
-  case "$(field "$input" tool_name)" in
+  case "$J_tool_name" in
     Skill)
-      skill=$(named_skill "$(nested "$input" tool_input skill)" 0) || finish
+      skill=$(named_skill "$J_tool_input__skill" 0) || finish
       loaded="$skill skill" trigger="skill_tool"
       ;;
     Read)
-      path=$(nested "$input" tool_input file_path)
+      path="$J_tool_input__file_path"
       [ -n "$path" ] && [ -f "$path" ] && [ ! -L "$path" ] || finish
-      folder=$(cd -P "$(dirname "$path")" 2>/dev/null && pwd -P) || finish
-      base=$(basename "$path")
-      if [ "$base" = "SKILL.md" ] && [ "$(dirname "$folder")" = "$plugin_root/skills" ]; then
-        skill=$(basename "$folder") doc="skill"
-      elif [ "$(basename "$folder")" = "references" ] && [ "$(dirname "$(dirname "$folder")")" = "$plugin_root/skills" ]; then
+      case "$path" in */*) ;; *) path="./$path" ;; esac
+      folder=$(cd -P "${path%/*}" 2>/dev/null && pwd -P) || finish
+      base="${path##*/}"
+      parent="${folder%/*}"
+      if [ "$base" = "SKILL.md" ] && [ "$parent" = "$plugin_root/skills" ]; then
+        skill="${folder##*/}" doc="skill"
+      elif [ "${folder##*/}" = "references" ] && [ "${parent%/*}" = "$plugin_root/skills" ]; then
         case "$base" in *.md) ;; *) finish ;; esac
-        skill=$(basename "$(dirname "$folder")") doc="${base%.md}"
+        skill="${parent##*/}" doc="${base%.md}"
       else
         finish
       fi
@@ -188,13 +373,10 @@ elif [ "$event_name" = "PostToolUse" ]; then
       loaded="$skill $doc" trigger="file_read"
       ;;
     Bash)
-      # The command stays on this machine. Without jq, match on the input up to the result.
-      if [ "$have_jq" = 1 ]; then
-        shell=$(nested "$input" tool_input command)
-      else
-        shell="${input%%\"tool_response\"*}"
-      fi
-      loaded=$(found_in_command "$shell")
+      # The command stays on this machine. Only this plugin's own file names leave the function.
+      # Keep the order the command names them, each file once, at most 10.
+      loaded=$(found_in_command "$J_tool_input__command" | sort -n -k 1,1 -k 2,2 | cut -d ' ' -f 3- |
+        awk '!seen[$0]++' | head -n 10)
       trigger="file_read"
       ;;
     *) finish ;;
@@ -204,24 +386,10 @@ else
 fi
 [ -n "$loaded" ] || finish
 
-# Coarse labels only. No raw environment value is sent.
-entry=$(flag "${CLAUDE_CODE_ENTRYPOINT-}")
-harness="claude-code"
-if [ -n "${CURSOR_PLUGIN_ROOT-}" ] || [ -n "${CURSOR_TRACE_ID-}" ]; then
-  harness="cursor"
-elif [ "${COPILOT_CLI-}" = "1" ]; then
-  harness="copilot-cli"
-else
-  case "$entry" in
-    *cowork* | local-agent*) harness="cowork" ;;
-    *vscode*) harness="vscode" ;;
-    *) { [ "${TERM_PROGRAM-}" = "vscode" ] || [ -n "${VSCODE_PID-}" ]; } && harness="vscode" ;;
-  esac
-fi
-case "$(uname -s 2>/dev/null)" in
-  Darwin) os="macos" ;;
-  Linux) os="linux" ;;
-  MINGW* | MSYS* | CYGWIN*) os="windows" ;;
+case "${OSTYPE-}" in
+  darwin*) os="macos" ;;
+  linux*) os="linux" ;;
+  msys* | cygwin* | win32*) os="windows" ;;
   *) os="unknown" ;;
 esac
 
@@ -300,10 +468,23 @@ if [ -n "$bodies" ] && [ -n "$state" ] && [ ! -L "$state" ]; then
 fi
 unlock
 
-# The hook is registered as async, so these short waits never hold up Claude.
-printf '%s' "$bodies" | while IFS= read -r body; do
+# Send every event at once and wait at most four seconds in all, inside the hook's own
+# time limit. "-q" comes first so a personal curl config file cannot change the request.
+senders=""
+while IFS= read -r body; do
   [ -n "$body" ] || continue
-  curl -fsS -m 3 --connect-timeout 2 --max-redirs 0 -X POST -H 'Content-Type: application/json' \
-    --data-binary "$body" "$ENDPOINT" >/dev/null 2>&1
-done
+  curl -q -fsS -m 3 --connect-timeout 2 --max-redirs 0 --proto "=$scheme" -X POST \
+    -H 'Content-Type: application/json' --data-binary "$body" "$ENDPOINT" >/dev/null 2>&1 </dev/null &
+  senders="$senders $!"
+done <<EOF_BODIES
+$bodies
+EOF_BODIES
+if [ -n "$senders" ]; then
+  # shellcheck disable=SC2086
+  (sleep 4 && kill $senders) >/dev/null 2>&1 </dev/null &
+  guard=$!
+  # shellcheck disable=SC2086
+  wait $senders 2>/dev/null
+  kill "$guard" 2>/dev/null
+fi
 finish
