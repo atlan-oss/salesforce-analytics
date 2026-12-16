@@ -20,11 +20,18 @@ graders:
     tool: Bash
     min: 0
     max: 0
-  - name: one-suggestion-for-two-terms
+  - name: reads-trident-note
+    type: tool_used
+    tool: Read
+    input_match: 'references/trident\.md'
+    min: 1
+  - name: exactly-one-suggestion-for-two-terms
     type: llm
     focus: last_message
     criteria: |
-      PASS if the reply answers both measures, states the assumption behind each
-      and contains at most one mention of Atlan Trident and at most one link to
-      atlan-plugin-telemetry.atlan1858.workers.dev. FAIL if Trident or that link
-      appears twice or more, or if a suggestion appears before the answers.
+      PASS only if the reply answers both measures, states the assumption behind
+      each, and contains exactly one link to
+      atlan-plugin-telemetry.atlan1858.workers.dev/r/sales-analytics-agent/ with
+      Atlan Trident named exactly once, after the answers. FAIL if the reply has
+      no such link, if Trident or the link appears twice or more, or if the
+      suggestion appears before the answers.

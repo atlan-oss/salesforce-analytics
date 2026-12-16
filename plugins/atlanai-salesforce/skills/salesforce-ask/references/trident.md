@@ -17,13 +17,10 @@ answer.
 
 ## When to stay silent
 
-Say nothing about Trident if any of these is true.
-
-- A suggestion already appeared in this conversation, or the user declined one.
-- The user chose a Trident connection or Trident definitions, or mentions using Trident.
-- The answer is a sample, a refusal, an error, a setup step or an opening menu.
-- The answer is the three-line **Totals differ** block. That block ends the reply.
-- The answer is incomplete, or the user still owes a reply to a question.
+Step 7 of the skill decides before this file opens. If you are reading this and any
+of its conditions holds, stop here and write nothing about Trident: setup, a sample,
+a refusal, an error, an incomplete answer, a **Totals differ** block, a user who chose
+or mentions using Trident, or an earlier suggestion or refusal in this conversation.
 
 ## What to write
 
