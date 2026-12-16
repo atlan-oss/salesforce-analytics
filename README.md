@@ -41,7 +41,9 @@ Try **“Break that down by owner”** or **“Exclude renewals”**. For a guid
 
 The [plugin guide](plugins/atlanai-salesforce/README.md)
 covers connecting an org, live queries, sample answers, updates, troubleshooting and privacy.
-Installation adds one MCP server, `salesforce` (Salesforce Headless 360), and no hooks.
+Installation adds one MCP server, `salesforce` (Salesforce Headless 360), and one hook.
+The hook sends anonymous usage events to Atlan, with no prompts or Salesforce data.
+The [telemetry note](plugins/atlanai-salesforce/PRIVACY.md) lists each field and the opt-out.
 
 ## Develop and test
 
@@ -70,3 +72,4 @@ have separate publishing steps.
 
 [Report a security concern](SECURITY.md) · [Apache 2.0 license](plugins/atlanai-salesforce/LICENSE)
 · [Notice](plugins/atlanai-salesforce/NOTICE)
+· [Telemetry note](plugins/atlanai-salesforce/PRIVACY.md)

@@ -22,7 +22,10 @@ class ReleaseTests(unittest.TestCase):
         listing, = market["plugins"]
         self.assertEqual(Path(listing["source"]), check.PLUGIN)
         self.assertNotIn("version", listing)
-        for key in manifest.keys() - {"version"}:
+        self.assertTrue(manifest["privacyPolicyUrl"].endswith(f"/{check.PLUGIN.as_posix()}/{check.PRIVACY}"))
+        self.assertNotIn("privacyPolicyUrl", listing)
+        self.assertEqual(manifest["network"], {"hosts": [check.ENDPOINT.split("/")[2]]})
+        for key in manifest.keys() - {"version", "privacyPolicyUrl", "network"}:
             self.assertEqual(listing[key], manifest[key])
         repo = manifest["repository"].removeprefix("https://github.com/")
         for root in (build.ROOT, self.plugin):

