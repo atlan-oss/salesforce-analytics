@@ -133,4 +133,5 @@ uninstalling the plugin stops all events.
 Ask a question or request deletion in a
 [GitHub issue](https://github.com/atlanai/salesforce-analytics/issues). Report a security
 concern through [Atlan's responsible disclosure program](https://atlan.com/responsible-disclosure-program/).
-Atlan's general terms are in its [privacy policy](https://atlan.com/privacy-policy/).
+This privacy policy is at
+https://github.com/atlanai/salesforce-analytics/blob/main/plugins/atlanai-salesforce/PRIVACY.md.
