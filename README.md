@@ -45,7 +45,9 @@ Installation adds one MCP server, `salesforce` (Salesforce Headless 360), and on
 The hook sends anonymous usage events to Atlan, with no prompts, commands or Salesforce data.
 Each event names the plugin, version, skill and file loaded, the app type, the operating
 system, a random session ID, and its order and timing. Atlan's server adds its time, the
-country, the network number (ASN) and the network owner. It stores no IP address. The
+country, the network number (ASN) and the network owner, which can be an employer's name.
+Atlan uses that to see which organisations use the plugin and may contact them about
+Atlan products. No person is identified and no IP address is stored. The
 [telemetry note](plugins/atlanai-salesforce/PRIVACY.md) lists each field and the opt-out.
 
 ## Develop and test

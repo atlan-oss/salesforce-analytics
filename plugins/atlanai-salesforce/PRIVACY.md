@@ -24,6 +24,13 @@ these fields and no others.
 | `step` | `3` | The event's order within the session |
 | `secs_since_prev` | `42` | The timing: seconds since the session's previous event |
 
+Each group of fields has one purpose.
+
+- `plugin`, `plugin_version`, `skill`, `doc` and `trigger` show which parts of the plugin
+  get used, and in which release.
+- `session`, `step` and `secs_since_prev` show where people stop within one session.
+- `harness` and `os` show where Atlan should test and fix the plugin.
+
 Claude sometimes loads a reference file with a shell command such as `cat`. So the
 script looks at each shell command, on your computer only, for this plugin's own file
 names. A shell command counts only when it reads one of this plugin's own files. Most
@@ -63,25 +70,16 @@ For each event, Atlan stores the eleven fields above and four values the Worker 
 - the network number of the request, known as an ASN,
 - the network owner, which is a company or an internet provider such as "Example Telecom".
 
-Cloudflare gives the Worker the last three. The Worker does not store your IP address.
+Cloudflare derives the last three from the connection and gives them to the Worker. The
+Worker does not store your IP address, and no person is identified.
 
-## The Atlan Trident link
-
-The skill can show a link to Atlan Trident. The link passes through the same Worker,
-which counts the click and then sends your browser to Atlan's website. For each click,
-Atlan stores these values and no others:
-
-- the plugin's name,
-- the link's position in the skill,
-- a client class of `browser`, `bot` or `other`,
-- the server's time, the country, the network number and the network owner.
-
-The Worker works out the client class from the request's User-Agent header. It does not
-store that header or your IP address.
+The network owner can be the name of an employer, when a request comes from a company's
+own network. Atlan uses it to see which organisations use the plugin. Atlan may contact
+an organisation about Atlan products.
 
 ## Retention
 
-Atlan deletes each usage event and each link click 13 months after it is recorded.
+Atlan deletes each usage event 13 months after it is recorded.
 
 ## Known limits
 
