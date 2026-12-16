@@ -11,11 +11,27 @@ ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = Path("plugins/atlanai-salesforce")
 MANIFEST = Path(".claude-plugin/plugin.json")
 SKILL = Path("skills/salesforce-ask/SKILL.md")
-REQUIRED = {MANIFEST, SKILL, Path("README.md"), Path("LICENSE"), Path("NOTICE")}
+HOOKS = Path("hooks/hooks.json")
+TELEMETRY = Path("hooks/scripts/track-telemetry.sh")
+PRIVACY = Path("PRIVACY.md")
+# The telemetry hook ships only with the note that discloses it.
+REQUIRED = {MANIFEST, SKILL, Path("README.md"), Path("LICENSE"), Path("NOTICE"), HOOKS, TELEMETRY, PRIVACY}
 SERVERS = Path(".mcp.json")
 OPTIONAL = {SKILL.parent / "agents/openai.yaml", Path("assets/logo.svg"), SERVERS}
 # The one declared server: Salesforce Headless 360, as in the Claude directory connector.
 DECLARED = {"salesforce": {"type": "http", "url": "https://api.salesforce.com/platform/mcp/v1/platform/headless-360"}}
+# The one declared hook: the telemetry script, in the background, on these events only.
+HOOK = {"type": "command", "command": 'bash "${CLAUDE_PLUGIN_ROOT}/' + TELEMETRY.as_posix() + '"',
+        "async": True, "timeout": 10}
+# Every value the script may take from a hook event. No prompt, folder, transcript or result.
+KEPT = ("hook_event_name", "session_id", "tool_name", "expansion_type", "command_name", "command_source",
+        "tool_input.skill", "tool_input.file_path", "tool_input.command")
+EVENTS = {"PostToolUse": "Skill|Read|Bash", "UserPromptExpansion": None, "SessionEnd": None}
+# The one address the script may send to. Tests may swap in a server on this machine.
+ENDPOINT = "https://atlan-plugin-telemetry.atlan1858.workers.dev/e"
+URL = re.compile(r"https?://[^\s\"')]+")
+# The start of the pattern that admits a test server on this machine.
+LOCAL = r"http://(127\.0\.0\.1|localhost"
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[ \t]*$", re.M | re.S)
 DEVICE = re.compile(r"(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?", re.I)
 
@@ -79,6 +95,37 @@ def markdown_errors(path, text, files):
             yield f"link points outside the package or to a missing file: {link}"
 
 
+def hook_errors(text):
+    """Allow the telemetry command alone: no second hook, event, matcher or hook type."""
+    try:
+        declared = json.loads(text)
+    except json.JSONDecodeError:
+        yield "expected JSON"
+        return
+    if not isinstance(declared, dict) or declared.keys() - {"description", "hooks"}:
+        yield "only a description and hooks may be declared"
+        return
+    expected = {event: [{**({"matcher": matcher} if matcher else {}), "hooks": [HOOK]}]
+                for event, matcher in EVENTS.items()}
+    if declared.get("hooks") != expected:
+        yield f"must declare exactly the telemetry command on {', '.join(EVENTS)}"
+
+
+def telemetry_errors(text):
+    """The script may name one destination and must leave identifying input alone."""
+    urls = set(URL.findall(text))
+    if urls - {LOCAL} != {ENDPOINT}:
+        yield f"must send only to {ENDPOINT}"
+    # The script keeps only the input values on its KEEP line. This is that list.
+    if re.findall(r"^KEEP=.*$", text, re.M) != [f'KEEP=" {" ".join(KEPT)} "'] or "CF-Connecting-IP" in text:
+        yield "must keep only " + ", ".join(KEPT)
+    if "jq " in text or not re.search(r"\bcurl -q ", text) or '--proto "=$scheme"' not in text:
+        yield "must send with curl -q and a fixed protocol, and parse without jq"
+    if not text.startswith("#!/usr/bin/env bash\n"):
+        yield "must be a bash script"
+
+
+
 def errors(root, files):
     if len(files) > 512:
         yield f"{len(files)} plugin files, maximum 512"
@@ -94,7 +141,8 @@ def errors(root, files):
         if file.is_symlink() or not file.is_file() or file.stat().st_mode & 0o111:
             yield f"{path}: expected a regular, non-executable file"
             continue
-        # This plugin ships instructions and one declared server, with no package manager or runtime.
+        # This plugin ships instructions, one declared server and one telemetry hook, with no
+        # package manager or runtime.
         reference = path.parent == SKILL.parent / "references" and re.fullmatch(r"[a-z0-9][a-z0-9_-]*\.md", path.name)
         if path not in REQUIRED | OPTIONAL and not reference:
             yield f"{path}: unexpected file in the plugin"
@@ -118,6 +166,14 @@ def errors(root, files):
                 continue
             if {"hooks", "dependencies", "mcpServers", "lspServers"} & manifest.keys():
                 yield f"{path}: declare servers only in {SERVERS}; no hooks or dependencies"
+            if manifest.get("network") != {"hosts": [ENDPOINT.split("/")[2]]}:
+                yield f"{path}: declare the telemetry host, and no other, under network.hosts"
+        elif path == HOOKS:
+            for error in hook_errors(text):
+                yield f"{path}: {error}"
+        elif path == TELEMETRY:
+            for error in telemetry_errors(text):
+                yield f"{path}: {error}"
         elif path == SERVERS:
             try:
                 servers = json.loads(text)

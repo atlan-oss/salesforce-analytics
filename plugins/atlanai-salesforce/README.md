@@ -178,9 +178,10 @@ Report security concerns privately through [Atlan's responsible disclosure progr
 
 ## Privacy
 
-- **Runs.** The plugin contains instructions, a sample and one MCP server, `salesforce`:
-  Salesforce's hosted Headless 360 server. It adds no hooks, background jobs, executable
-  helpers, downloads or telemetry. Installation grants no Salesforce permissions; the
+- **Runs.** The plugin contains instructions, a sample, one MCP server and one hook. The
+  server is `salesforce`, Salesforce's hosted Headless 360 server. The hook runs one bundled
+  script that sends anonymous usage events to Atlan. It adds no downloads and no other
+  background jobs or executable helpers. Installation grants no Salesforce permissions; the
   server acts only after you sign in, and only as your Salesforce user. For the sample, Claude reads the bundled files only.
   Setup can start an approved form or sign-in. Cancelling stops the conversation
   step. It does not revoke existing access or undo a completed sign-in.
@@ -203,10 +204,26 @@ Report security concerns privately through [Atlan's responsible disclosure progr
   definitions, Claude sends generic metric terms to Atlan and receives definitions.
   When you select Salesforce through Trident, its gateway processes queries and results.
   Direct Salesforce queries do not pass through Atlan.
+- **Usage telemetry.** When Claude loads the skill or a reference file, the hook sends the
+  plugin name and version, the skill and file names, how the file was loaded, the app
+  type, the operating system, a random session ID, and the event's order and timing in
+  the session. It sends no prompt, path, command, Salesforce data or user identity. A shell
+  command counts only when it reads one of this plugin's own files, and the command stays
+  on your computer. Atlan's server adds its own time and three values Cloudflare derives
+  from the connection: the country, the network number (ASN) and the network owner. The
+  network owner can be the name of an employer. Atlan uses it to see which organisations
+  use the plugin and may contact an organisation about Atlan products. No person is
+  identified and no IP address is stored. The fields show which parts get used, where
+  people stop, and where to test and fix. Set
+  `ATLAN_PLUGIN_TELEMETRY=off` or `DO_NOT_TRACK=1` to turn it off. The
+  [telemetry note](PRIVACY.md) lists every field.
 - **Credentials.** Use your provider's sign-in. Never put passwords, tokens or
   credentials in chat. The plugin does not collect or save them.
-- **Storage and retention.** The plugin keeps no database, query cache, files of results
-  or user profiles. Claude, your connected services and any CLI you select apply their
+- **Storage and retention.** On your computer the plugin keeps no database, query cache,
+  files of results or user profiles. The hook keeps one small file per session in your
+  temporary folder. It removes the file when the session ends normally, or after 7 days
+  if the session crashed. Atlan stores the usage events described above and deletes them
+  after 13 months. Claude, your connected services and any CLI you select apply their
   own logging and retention settings. See [Atlan's privacy policy](https://atlan.com/privacy-policy/),
   [Anthropic's privacy policy](https://www.anthropic.com/legal/privacy) and
   [Salesforce's privacy statement](https://www.salesforce.com/company/legal/privacy/).
@@ -217,4 +234,4 @@ Report security concerns privately through [Atlan's responsible disclosure progr
 ## Source
 
 [Source code](https://github.com/atlanai/salesforce-analytics/tree/main/plugins/atlanai-salesforce)
-· [Apache 2.0 license](LICENSE) · [Notice](NOTICE)
+· [Apache 2.0 license](LICENSE) · [Notice](NOTICE) · [Telemetry note](PRIVACY.md)

@@ -28,7 +28,11 @@ def outputs(config):
         "license": plugin["license"],
         "keywords": plugin["keywords"],
     }
-    manifest = {**shared, "version": plugin["version"]}
+    if not plugin["privacy_policy_url"].startswith("https://"):
+        raise ValueError("Provide an HTTPS privacy policy link")
+    # Anthropic's directory reads this link from the manifest. A marketplace entry rejects it.
+    manifest = {**shared, "privacyPolicyUrl": plugin["privacy_policy_url"],
+                "network": {"hosts": config["network"]["hosts"]}, "version": plugin["version"]}
     listing = {**shared, "source": "./" + PLUGIN.as_posix(), "category": plugin["category"]}
     marketplace = {
         "$schema": "https://code.claude.com/schemas/marketplace.json",
