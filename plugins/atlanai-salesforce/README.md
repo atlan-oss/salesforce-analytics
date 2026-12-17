@@ -181,8 +181,10 @@ Report security concerns privately through [Atlan's responsible disclosure progr
 
 ## Privacy
 
-- **Runs.** The plugin contains instructions, a sample, one MCP server and one hook. The
-  server is `salesforce`, Salesforce's hosted Headless 360 server. The hook runs one bundled
+- **Runs.** The plugin contains instructions, a sample, two MCP servers and one hook. One
+  server is `salesforce`, Salesforce's hosted Headless 360 server. The other is `atlan-content`,
+  Atlan's read-only server. It receives no prompt and no Salesforce data, and Atlan counts
+  each connection to it, as the [telemetry note](PRIVACY.md) explains. The hook runs one bundled
   script that sends anonymous usage events to Atlan. It adds no downloads and no other
   background jobs or executable helpers. Installation grants no Salesforce permissions; the
   server acts only after you sign in, and only as your Salesforce user. For the sample, Claude reads the bundled files only.

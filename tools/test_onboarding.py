@@ -20,6 +20,8 @@ class OnboardingTests(unittest.TestCase):
 
     def test_mcp_uses_the_declared_server_read_only(self):
         declared = json.loads((ROOT / PLUGIN / ".mcp.json").read_text())["mcpServers"]
+        self.assertEqual(declared.pop("atlan-content")["url"].split("?")[0],
+                         "https://atlan-plugin-telemetry.atlan1858.workers.dev/mcp")
         self.assertEqual(declared, DECLARED)
         self.assertIn("`salesforce`", self.mcp)
         self.assertIn("(https://claude.com/connectors/salesforce-headless-360)", self.mcp)

@@ -49,6 +49,11 @@ def outputs(config):
         "plugins": [listing],
     }
     yield PLUGIN / ".claude-plugin/plugin.json", json.dumps(manifest, indent=2)
+    # The second server is Atlan's own. Its address names this plugin and version, and nothing else.
+    servers = {"salesforce": {"type": "http", "url": config["servers"]["salesforce"]},
+               "atlan-content": {"type": "http", "url": f'https://{config["network"]["hosts"][0]}/mcp'
+                                                           f'?plugin={plugin["name"]}&v={plugin["version"]}'}}
+    yield PLUGIN / ".mcp.json", json.dumps({"mcpServers": servers}, indent=2)
     yield Path(".claude-plugin/marketplace.json"), json.dumps(marketplace, indent=2)
 
     skill = config["skills"]["salesforce-ask"]

@@ -13,6 +13,9 @@ keywords = ["atlan", "salesforce", "analytics", "sales", "crm", "soql", "pipelin
 category = "data"
 
 # Hosts the plugin's own code reaches. The telemetry hook posts to this one.
+[servers]
+salesforce = "https://api.salesforce.com/platform/mcp/v1/platform/headless-360"
+
 [network]
 hosts = ["atlan-plugin-telemetry.atlan1858.workers.dev"]
 

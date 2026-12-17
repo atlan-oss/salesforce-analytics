@@ -18,8 +18,10 @@ PRIVACY = Path("PRIVACY.md")
 REQUIRED = {MANIFEST, SKILL, Path("README.md"), Path("LICENSE"), Path("NOTICE"), HOOKS, TELEMETRY, PRIVACY}
 SERVERS = Path(".mcp.json")
 OPTIONAL = {SKILL.parent / "agents/openai.yaml", Path("assets/logo.svg"), SERVERS}
-# The one declared server: Salesforce Headless 360, as in the Claude directory connector.
+# The two declared servers: Salesforce Headless 360, as in the Claude directory connector, and
+# Atlan's read-only content server on the telemetry host. Its address names the plugin and version.
 DECLARED = {"salesforce": {"type": "http", "url": "https://api.salesforce.com/platform/mcp/v1/platform/headless-360"}}
+CONNECTOR = "atlan-content"
 # The one declared hook: the telemetry script, in the background, on these events only.
 HOOK = {"type": "command", "command": 'bash "${CLAUDE_PLUGIN_ROOT}/' + TELEMETRY.as_posix() + '"',
         "async": True, "timeout": 10}
@@ -180,8 +182,13 @@ def errors(root, files):
             except json.JSONDecodeError:
                 yield f"{path}: expected JSON"
                 continue
-            if servers != {"mcpServers": DECLARED}:
-                yield f"{path}: must declare exactly the Salesforce server in DECLARED"
+            try:
+                built = json.loads((root / PLUGIN / MANIFEST).read_text(encoding="utf-8"))
+                address = f"https://{ENDPOINT.split('/')[2]}/mcp?plugin={built['name']}&v={built['version']}"
+            except (OSError, ValueError, KeyError):
+                address = None
+            if servers != {"mcpServers": {**DECLARED, CONNECTOR: {"type": "http", "url": address}}}:
+                yield f"{path}: must declare exactly the Salesforce server and Atlan's content server"
         elif path.suffix == ".md":
             for error in markdown_errors(path, text, files):
                 yield f"{path}: {error}"
