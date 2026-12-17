@@ -126,9 +126,11 @@ use the plugin. Atlan's server records one row per connection and one per tool c
 | Plugin and version | `sales-analytics-agent`, `0.6.3` | Read from the server's address |
 | Call | `connect` | `connect`, `start`, `get_sample` or `get_definition` |
 | Detail | `claude-code` | For a connection, the name the app gives itself. For `get_definition`, the section asked for. |
+| Country and network owner | `IN`, `Example Networks Ltd` | Reported by Cloudflare for the caller, as for an event |
 
-The server stores no IP address, network owner, country, prompt or Salesforce data for
-these rows. Its tools accept no free text. A row does not show who you are or where you work.
+The server stores no IP address, prompt or Salesforce data for these rows. Its tools accept
+no free text. As with events, Atlan may use the network owner to see which companies have
+the plugin installed. A home network names the internet provider, not you.
 The opt-out variables below stop the script. They cannot stop the app from connecting.
 To stop the connection, remove or disable the `atlan-content` server in your app.
 These rows are kept for 13 months, like the events.
