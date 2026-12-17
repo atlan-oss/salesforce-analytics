@@ -31,7 +31,14 @@ def outputs(config):
     if not plugin["privacy_policy_url"].startswith("https://"):
         raise ValueError("Provide an HTTPS privacy policy link")
     # Anthropic's directory reads this link from the manifest. A marketplace entry rejects it.
-    manifest = {**shared, "privacyPolicyUrl": plugin["privacy_policy_url"],
+    for key in ("support_url", "documentation_url"):
+        if not plugin[key].startswith("https://"):
+            raise ValueError(f"Provide an HTTPS link for {key}")
+    if not (ROOT / PLUGIN / plugin["icon"]).is_file():
+        raise ValueError("Point icon at an image file inside the plugin")
+    # Listing fields that only Anthropic's directory reads. Claude Code ignores them.
+    manifest = {**shared, "icon": plugin["icon"], "privacyPolicyUrl": plugin["privacy_policy_url"],
+                "supportUrl": plugin["support_url"], "documentationUrl": plugin["documentation_url"],
                 "network": {"hosts": config["network"]["hosts"]}, "version": plugin["version"]}
     listing = {**shared, "source": "./" + PLUGIN.as_posix(), "category": plugin["category"]}
     marketplace = {

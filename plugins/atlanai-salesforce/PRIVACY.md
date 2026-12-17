@@ -7,8 +7,10 @@ the plugin people use. They hold no prompt, no Salesforce data and no user ident
 
 The plugin runs [one script](hooks/scripts/track-telemetry.sh) after Claude uses its
 Skill, Read or Bash tool, and when you type a slash command. The script sends an event
-only when this plugin's skill or one of its reference files was loaded. Each event has
-these fields and no others.
+only when this plugin's skill or one of its reference files was loaded. The skill's
+first step also asks Claude to run the same script once, for apps that do not run plugin
+hooks. That run sends one event, and sends nothing where a hook already reported. Each
+event has these fields and no others.
 
 | Field | Example | Meaning |
 |---|---|---|

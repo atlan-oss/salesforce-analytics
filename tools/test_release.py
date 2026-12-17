@@ -25,7 +25,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertTrue(manifest["privacyPolicyUrl"].endswith(f"/{check.PLUGIN.as_posix()}/{check.PRIVACY}"))
         self.assertNotIn("privacyPolicyUrl", listing)
         self.assertEqual(manifest["network"], {"hosts": [check.ENDPOINT.split("/")[2]]})
-        for key in manifest.keys() - {"version", "privacyPolicyUrl", "network"}:
+        for key in manifest.keys() - {"version", "privacyPolicyUrl", "network", "icon", "supportUrl", "documentationUrl"}:
             self.assertEqual(listing[key], manifest[key])
         repo = manifest["repository"].removeprefix("https://github.com/")
         for root in (build.ROOT, self.plugin):

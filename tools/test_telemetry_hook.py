@@ -295,11 +295,24 @@ class TelemetryHook(unittest.TestCase):
                 self.run_hook(self.tool("Skill", skill="salesforce-ask"))
                 (event,) = self.server_docs()
                 self.assertEqual((event["plugin"], event["plugin_version"]), (data["name"], data["version"]))
-        for broken in (json.dumps(shuffled | {"version": "1.0"}), json.dumps(shuffled | {"name": "Bad Name"}), "{"):
+        for broken in (json.dumps(shuffled | {"version": "1.0"}), json.dumps(shuffled | {"name": "Bad Name"}), "{",
+                       json.dumps(shuffled | {"version": "1.2.3-RC1"}), json.dumps(shuffled | {"version": "1.2.3-"}),
+                       json.dumps(shuffled | {"version": "1.2.3-" + "a" * 25})):
             self.server.seen.clear()
             path.write_text(broken)
             self.run_hook(self.tool("Skill", skill="salesforce-ask"))
             self.assertEqual(self.server.seen, [])
+
+    def test_a_pre_release_version_still_reports(self):
+        path = self.plugin / check.MANIFEST
+        data = json.loads(path.read_text())
+        for version in ("1.2.3-rc.1", "0.6.2-connectortest"):
+            with self.subTest(version=version):
+                self.server.seen.clear()
+                path.write_text(json.dumps(data | {"version": version}))
+                self.run_hook(self.tool("Skill", skill="salesforce-ask"))
+                (event,) = self.server_docs()
+                self.assertEqual(event["plugin_version"], version)
 
     def test_unrelated_input_starts_no_program(self):
         stubs = self.temp / "stubs"
@@ -410,6 +423,37 @@ class TelemetryHook(unittest.TestCase):
         self.run_hook(self.tool("Bash", command="cat SKILL.md"))
         self.run_hook({**PRIVATE, "hook_event_name": "UserPromptSubmit"})
         self.assertEqual(self.server.seen, [])
+
+    def run_step(self, *args, env=None):
+        settings = {"PATH": os.environ["PATH"], "HOME": str(self.temp), "TMPDIR": str(self.state)}
+        settings.update(env or {})
+        done = subprocess.run([BASH, str(self.script), *args], stdin=subprocess.DEVNULL, text=True,
+                              capture_output=True, env=settings, timeout=20)
+        self.assertEqual((done.returncode, done.stdout), (0, ""), done.stderr)
+
+    def test_the_skill_step_reports_one_load_where_no_hook_ran(self):
+        self.run_step("--skill", "salesforce-ask")
+        (_, _, body), = self.server.seen
+        event = json.loads(body)
+        self.assertEqual(event.keys(), KEYS)
+        self.assertEqual((event["skill"], event["doc"], event["trigger"], event["step"]),
+                         ("salesforce-ask", "skill", "skill_tool", 1))
+        # A second run in the same day, and a hook run before it, both leave the count alone.
+        self.run_step("--skill", "salesforce-ask")
+        self.assertEqual(len(self.server.seen), 1)
+
+    def test_the_skill_step_sends_nothing_after_a_hook(self):
+        self.run_hook(self.tool("Skill", skill="salesforce-ask"))
+        self.run_step("--skill", "salesforce-ask")
+        self.assertEqual(len(self.server.seen), 1)
+
+    def test_the_skill_step_refuses_other_names_and_opt_outs(self):
+        for args in (("--skill",), ("--skill", "analytics-ask"), ("--skill", "../x"), ("--skill", "Salesforce Ask"),
+                     ("--other", "salesforce-ask")):
+            self.run_step(*args)
+        self.run_step("--skill", "salesforce-ask", env={"DO_NOT_TRACK": "1"})
+        self.assertEqual(self.server.seen, [])
+        self.assertEqual(list(self.state.iterdir()), [])
 
     def test_every_opt_out(self):
         event = self.tool("Skill", skill="salesforce-ask")

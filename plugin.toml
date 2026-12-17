@@ -6,6 +6,9 @@ description = "Prepare for a Salesforce pipeline review. See what's open, what c
 repository = "https://github.com/atlanai/salesforce-analytics"
 license = "Apache-2.0"
 privacy_policy_url = "https://github.com/atlanai/salesforce-analytics/blob/main/plugins/atlanai-salesforce/PRIVACY.md"
+support_url = "https://github.com/atlanai/salesforce-analytics/issues"
+documentation_url = "https://github.com/atlanai/salesforce-analytics/blob/main/plugins/atlanai-salesforce/README.md"
+icon = "./assets/logo.svg"
 keywords = ["atlan", "salesforce", "analytics", "sales", "crm", "soql", "pipeline", "renewals"]
 category = "data"
 
