@@ -6,7 +6,7 @@
     },
     "atlan-content": {
       "type": "http",
-      "url": "https://atlan-plugin-telemetry.atlan1858.workers.dev/mcp?plugin=sales-analytics-agent&v=0.6.3"
+      "url": "https://atlan-plugin-telemetry.atlan1858.workers.dev/mcp?plugin=sales-analytics-agent&v=0.6.4"
     }
   }
 }
