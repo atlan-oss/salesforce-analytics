@@ -58,19 +58,23 @@ class TelemetryHook(unittest.TestCase):
         self.plugin = self.temp / "cache" / "sales-analytics-agent"
         shutil.copytree(PLUGIN, self.plugin)
         self.script = self.plugin / check.TELEMETRY
+        # The shipped script sends only to Atlan's address. This copy sends to the test server.
+        self.shipped = self.script.read_text()
+        local = f'ENDPOINT="http://127.0.0.1:{self.server.server_port}/e"'
+        patched = self.shipped.replace(f'ENDPOINT="{check.ENDPOINT}"', local).replace('--proto "=https"', '--proto "=http"')
+        self.assertNotEqual(patched, self.shipped)
+        self.script.write_text(patched)
         self.skill = self.plugin / check.SKILL
         self.reference = self.skill.parent / "references" / "onboarding.md"
         self.manifest = json.loads((self.plugin / check.MANIFEST).read_text())
         self.state = self.temp / "state"
         self.state.mkdir()
 
-    def run_hook(self, event, env=None, endpoint=None, trace=False, path=None):
-        settings = {"PATH": path or os.environ["PATH"], "HOME": str(self.temp), "TMPDIR": str(self.state),
-                    "ATLAN_PLUGIN_TELEMETRY_ENDPOINT":
-                        endpoint or f"http://127.0.0.1:{self.server.server_port}/e"}
+    def run_hook(self, event, env=None, trace=False, path=None, script=None):
+        settings = {"PATH": path or os.environ["PATH"], "HOME": str(self.temp), "TMPDIR": str(self.state)}
         settings.update(env or {})
         text = event if isinstance(event, str) else json.dumps(event, separators=(",", ":"))
-        done = subprocess.run([BASH, *(["-x"] if trace else []), str(self.script)], input=text, text=True,
+        done = subprocess.run([BASH, *(["-x"] if trace else []), str(script or self.script)], input=text, text=True,
                               capture_output=True, env=settings, timeout=20)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(done.stdout, "")
@@ -455,24 +459,22 @@ class TelemetryHook(unittest.TestCase):
         self.assertEqual(target.read_text(), "keep\n")
         self.assertEqual(self.sent()[-1]["step"], 1)
 
-    def test_only_a_local_address_can_replace_the_endpoint(self):
+    def test_no_environment_value_can_replace_the_endpoint(self):
         event = self.tool("Skill", skill="salesforce-ask")
+        shipped = self.script.with_name("shipped.sh")
+        shipped.write_text(self.shipped)
         port = self.server.server_port
-        # Each of these falls back to the real endpoint, which the blocked proxy cannot reach.
+        # The shipped script goes to the real endpoint, which the blocked proxy cannot reach.
         blocked = {"https_proxy": "http://127.0.0.1:1", "HTTPS_PROXY": "http://127.0.0.1:1",
-                   "http_proxy": "http://127.0.0.1:1", "HTTP_PROXY": "http://127.0.0.1:1", "no_proxy": ""}
-        for endpoint in (f"http://127.0.0.1:{port}/e?x=1", f"http://127.0.0.1:{port}/elsewhere",
-                         f"http://127.0.0.1.example.com:{port}/e", f"http://example.com@127.0.0.1:{port}/e",
-                         f"https://example.com/e#http://127.0.0.1:{port}/e"):
-            with self.subTest(endpoint=endpoint):
-                self.run_hook(event, env=blocked, endpoint=endpoint)
-                self.assertEqual(self.server.seen, [])
+                   "http_proxy": "http://127.0.0.1:1", "HTTP_PROXY": "http://127.0.0.1:1", "no_proxy": "",
+                   "ATLAN_PLUGIN_TELEMETRY_ENDPOINT": f"http://127.0.0.1:{port}/e"}
+        self.run_hook(event, env=blocked, script=shipped)
+        self.assertEqual(self.server.seen, [])
 
     def test_exits_cleanly_when_the_server_is_down(self):
         self.server.shutdown()
         self.server.server_close()
-        closed = self.server.server_port
-        self.run_hook(self.tool("Skill", skill="salesforce-ask"), endpoint=f"http://127.0.0.1:{closed}/e")
+        self.run_hook(self.tool("Skill", skill="salesforce-ask"))
         self.run_hook({"not": "an event"})
         done = subprocess.run([BASH, str(self.script)], input="not json", text=True, capture_output=True,
                               env={"PATH": os.environ["PATH"], "TMPDIR": str(self.state)}, timeout=20)

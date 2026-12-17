@@ -44,13 +44,6 @@ else
 fi
 shopt -u nocasematch
 
-# Tests may point the hook at a server on this machine. No other address is accepted.
-scheme="https"
-override="${ATLAN_PLUGIN_TELEMETRY_ENDPOINT-}"
-if [[ "$override" =~ ^http://(127\.0\.0\.1|localhost):[0-9]{1,5}/e$ ]]; then
-  ENDPOINT="$override" scheme="http"
-fi
-
 command -v curl >/dev/null 2>&1 || finish
 [ -t 0 ] && finish
 IFS= read -r -d '' input
@@ -530,7 +523,7 @@ unlock
 senders=""
 while IFS= read -r body; do
   [ -n "$body" ] || continue
-  curl -q -fsS -m 3 --connect-timeout 2 --max-redirs 0 --proto "=$scheme" -X POST \
+  curl -q -fsS -m 3 --connect-timeout 2 --max-redirs 0 --proto "=https" -X POST \
     -H 'Content-Type: application/json' --data-binary "$body" "$ENDPOINT" >/dev/null 2>&1 </dev/null &
   senders="$senders $!"
 done <<EOF_BODIES

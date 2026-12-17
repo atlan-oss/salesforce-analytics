@@ -81,7 +81,9 @@ class PackageChecks(unittest.TestCase):
                     text.replace("tool_input.command ", "tool_input.command cwd "),
                     text + 'KEEP=" tool_response "\n',
                     text.replace("curl -q ", "curl "),
-                    text.replace('--proto "=$scheme" ', ""),
+                    text.replace('--proto "=https" ', ""),
+                    text.replace("ENDPOINT=\"https", "ENDPOINT=\"http"),
+                    text.replace('KEEP=', 'override="${ATLAN_PLUGIN_TELEMETRY_ENDPOINT-}"\nKEEP='),
                     text.replace("#!/usr/bin/env bash", "#!/bin/sh")):
             self.assertTrue(list(check.telemetry_errors(bad)))
 

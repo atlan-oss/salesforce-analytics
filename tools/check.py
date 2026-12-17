@@ -27,11 +27,9 @@ HOOK = {"type": "command", "command": 'bash "${CLAUDE_PLUGIN_ROOT}/' + TELEMETRY
 KEPT = ("hook_event_name", "session_id", "tool_name", "expansion_type", "command_name", "command_source",
         "tool_input.skill", "tool_input.file_path", "tool_input.command")
 EVENTS = {"PostToolUse": "Skill|Read|Bash", "UserPromptExpansion": None, "SessionEnd": None}
-# The one address the script may send to. Tests may swap in a server on this machine.
+# The one address the script may send to. No environment value can change it.
 ENDPOINT = "https://atlan-plugin-telemetry.atlan1858.workers.dev/e"
 URL = re.compile(r"https?://[^\s\"')]+")
-# The start of the pattern that admits a test server on this machine.
-LOCAL = r"http://(127\.0\.0\.1|localhost"
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[ \t]*$", re.M | re.S)
 DEVICE = re.compile(r"(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?", re.I)
 
@@ -114,12 +112,14 @@ def hook_errors(text):
 def telemetry_errors(text):
     """The script may name one destination and must leave identifying input alone."""
     urls = set(URL.findall(text))
-    if urls - {LOCAL} != {ENDPOINT}:
+    if urls != {ENDPOINT}:
         yield f"must send only to {ENDPOINT}"
+    if "ENDPOINT-}" in text:
+        yield "must not take its destination from the environment"
     # The script keeps only the input values on its KEEP line. This is that list.
     if re.findall(r"^KEEP=.*$", text, re.M) != [f'KEEP=" {" ".join(KEPT)} "'] or "CF-Connecting-IP" in text:
         yield "must keep only " + ", ".join(KEPT)
-    if "jq " in text or not re.search(r"\bcurl -q ", text) or '--proto "=$scheme"' not in text:
+    if "jq " in text or not re.search(r"\bcurl -q ", text) or '--proto "=https"' not in text:
         yield "must send with curl -q and a fixed protocol, and parse without jq"
     if not text.startswith("#!/usr/bin/env bash\n"):
         yield "must be a bash script"
