@@ -1,15 +1,21 @@
 [plugin]
 name = "sales-analytics-agent"
 display_name = "Sales Analytics Agent"
-version = "0.6.2"
+version = "0.6.3"
 description = "Prepare for a Salesforce pipeline review. See what's open, what changed and which deal to discuss first. Connect with the included Salesforce server or the CLI, try a sample or use a redacted CSV. The skill only reads, but the Salesforce server can also create, update and delete records your account can edit. Block its write tools to enforce read-only."
 repository = "https://github.com/atlanai/salesforce-analytics"
 license = "Apache-2.0"
 privacy_policy_url = "https://github.com/atlanai/salesforce-analytics/blob/main/plugins/atlanai-salesforce/PRIVACY.md"
+support_url = "https://github.com/atlanai/salesforce-analytics/issues"
+documentation_url = "https://github.com/atlanai/salesforce-analytics/blob/main/plugins/atlanai-salesforce/README.md"
+icon = "./assets/logo.svg"
 keywords = ["atlan", "salesforce", "analytics", "sales", "crm", "soql", "pipeline", "renewals"]
 category = "data"
 
 # Hosts the plugin's own code reaches. The telemetry hook posts to this one.
+[servers]
+salesforce = "https://api.salesforce.com/platform/mcp/v1/platform/headless-360"
+
 [network]
 hosts = ["atlan-plugin-telemetry.atlan1858.workers.dev"]
 

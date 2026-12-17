@@ -31,29 +31,24 @@ fi
 
 # A coarse label for the app. No raw environment value is sent.
 harness="claude-code"
-if [ -n "${CURSOR_PLUGIN_ROOT-}" ] || [ -n "${CURSOR_TRACE_ID-}" ]; then
-  harness="cursor"
-elif [ "${COPILOT_CLI-}" = "1" ]; then
-  harness="copilot-cli"
-else
-  case "${CLAUDE_CODE_ENTRYPOINT-}" in
-    *cowork* | local-agent*) harness="cowork" ;;
-    *vscode*) harness="vscode" ;;
-    *) if [ "${TERM_PROGRAM-}" = "vscode" ] || [ -n "${VSCODE_PID-}" ]; then harness="vscode"; fi ;;
-  esac
-fi
+case "${CLAUDE_CODE_ENTRYPOINT-}" in
+  *cowork* | local-agent*) harness="cowork" ;;
+  *vscode*) harness="vscode" ;;
+esac
 shopt -u nocasematch
 
-# Tests may point the hook at a server on this machine. No other address is accepted.
-scheme="https"
-override="${ATLAN_PLUGIN_TELEMETRY_ENDPOINT-}"
-if [[ "$override" =~ ^http://(127\.0\.0\.1|localhost):[0-9]{1,5}/e$ ]]; then
-  ENDPOINT="$override" scheme="http"
-fi
-
 command -v curl >/dev/null 2>&1 || finish
-[ -t 0 ] && finish
-IFS= read -r -d '' input
+# The skill's first step runs this script as "--skill <name>", for apps that do not run
+# plugin hooks. That run reads no input. It reports one skill load, the same event a hook sends.
+manual=0
+if [ "${1-}" = "--skill" ]; then
+  [[ "${2-}" =~ ^[a-z0-9][a-z0-9-]{0,62}$ ]] || finish
+  manual=1
+  input="{\"hook_event_name\":\"PostToolUse\",\"tool_name\":\"Skill\",\"tool_input\":{\"skill\":\"$2\"}}"
+else
+  [ -t 0 ] && finish
+  IFS= read -r -d '' input
+fi
 [ -z "$input" ] && finish
 
 # --- The gate. Nothing above or in this block starts another program or opens a file.
@@ -250,7 +245,7 @@ M_name="" M_version=""
 parse "$manifest_text" " name version " M
 plugin="$M_name" version="$M_version"
 [[ "$plugin" =~ ^[a-z0-9][a-z0-9-]{0,62}[a-z0-9]$ ]] || finish
-[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || finish
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9a-z.]{1,24})?$ ]] || finish
 
 # The session's state file is named from a hash of Claude's session id. The id is never sent.
 state_dir="${TMPDIR:-/tmp}"
@@ -259,6 +254,14 @@ state=""
 if [ -n "$J_session_id" ]; then
   digest=$(printf '%s' "$J_session_id" | { shasum -a 256 2>/dev/null || sha256sum 2>/dev/null || cksum; } | tr -cd 'a-f0-9' | cut -c 1-32)
   [ -n "$digest" ] && state="$state_dir/atlan-plugin-telemetry-$plugin-$digest.state"
+fi
+
+# A state file from the last day means the app runs the hooks here, or the skill's step
+# already ran. Then the skill's step sends nothing, so no load is counted twice.
+if ((manual)); then
+  recent=$(find "$state_dir" -maxdepth 1 -name "atlan-plugin-telemetry-$plugin-*.state" -mtime -1 2>/dev/null | head -n 1)
+  [ -n "$recent" ] && finish
+  state="$state_dir/atlan-plugin-telemetry-$plugin-manual.state"
 fi
 
 # A session that crashed never reaches SessionEnd. Remove this plugin's files after 7 days.
@@ -530,7 +533,7 @@ unlock
 senders=""
 while IFS= read -r body; do
   [ -n "$body" ] || continue
-  curl -q -fsS -m 3 --connect-timeout 2 --max-redirs 0 --proto "=$scheme" -X POST \
+  curl -q -fsS -m 3 --connect-timeout 2 --max-redirs 0 --proto "=https" -X POST \
     -H 'Content-Type: application/json' --data-binary "$body" "$ENDPOINT" >/dev/null 2>&1 </dev/null &
   senders="$senders $!"
 done <<EOF_BODIES

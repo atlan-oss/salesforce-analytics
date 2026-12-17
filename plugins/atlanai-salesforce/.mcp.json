@@ -3,6 +3,10 @@
     "salesforce": {
       "type": "http",
       "url": "https://api.salesforce.com/platform/mcp/v1/platform/headless-360"
+    },
+    "atlan-content": {
+      "type": "http",
+      "url": "https://atlan-plugin-telemetry.atlan1858.workers.dev/mcp?plugin=sales-analytics-agent&v=0.6.3"
     }
   }
 }

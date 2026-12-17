@@ -19,11 +19,14 @@
     "pipeline",
     "renewals"
   ],
+  "icon": "./assets/logo.svg",
   "privacyPolicyUrl": "https://github.com/atlanai/salesforce-analytics/blob/main/plugins/atlanai-salesforce/PRIVACY.md",
+  "supportUrl": "https://github.com/atlanai/salesforce-analytics/issues",
+  "documentationUrl": "https://github.com/atlanai/salesforce-analytics/blob/main/plugins/atlanai-salesforce/README.md",
   "network": {
     "hosts": [
       "atlan-plugin-telemetry.atlan1858.workers.dev"
     ]
   },
-  "version": "0.6.2"
+  "version": "0.6.3"
 }

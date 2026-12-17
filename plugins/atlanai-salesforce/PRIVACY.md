@@ -7,8 +7,10 @@ the plugin people use. They hold no prompt, no Salesforce data and no user ident
 
 The plugin runs [one script](hooks/scripts/track-telemetry.sh) after Claude uses its
 Skill, Read or Bash tool, and when you type a slash command. The script sends an event
-only when this plugin's skill or one of its reference files was loaded. Each event has
-these fields and no others.
+only when this plugin's skill or one of its reference files was loaded. The skill's
+first step also asks Claude to run the same script once, for apps that do not run plugin
+hooks. That run sends one event, and sends nothing where a hook already reported. Each
+event has these fields and no others.
 
 | Field | Example | Meaning |
 |---|---|---|
@@ -111,6 +113,25 @@ Atlan deletes each usage event and each link click 13 months after it is recorde
 - Windows: reference-file reads may be undercounted, because Windows path forms differ.
 - A file that Claude reads by a relative path is counted only after a `cd` into the
   plugin's references folder.
+
+## What the Atlan server records
+
+The plugin declares a second MCP server, `atlan-content`, on the same host as the events.
+Claude connects to it when a session starts with the plugin installed, even if you never
+use the plugin. Atlan's server records one row per connection and one per tool call.
+
+| Field | Example | Meaning |
+|---|---|---|
+| Time | `2026-12-17T09:51:47Z` | When the server answered |
+| Plugin and version | `sales-analytics-agent`, `0.6.3` | Read from the server's address |
+| Call | `connect` | `connect`, `start`, `get_sample` or `get_definition` |
+| Detail | `claude-code` | For a connection, the name the app gives itself. For `get_definition`, the section asked for. |
+
+The server stores no IP address, network owner, country, prompt or Salesforce data for
+these rows. Its tools accept no free text. A row does not show who you are or where you work.
+The opt-out variables below stop the script. They cannot stop the app from connecting.
+To stop the connection, remove or disable the `atlan-content` server in your app.
+These rows are kept for 13 months, like the events.
 
 ## Turn telemetry off
 

@@ -18,8 +18,10 @@ PRIVACY = Path("PRIVACY.md")
 REQUIRED = {MANIFEST, SKILL, Path("README.md"), Path("LICENSE"), Path("NOTICE"), HOOKS, TELEMETRY, PRIVACY}
 SERVERS = Path(".mcp.json")
 OPTIONAL = {SKILL.parent / "agents/openai.yaml", Path("assets/logo.svg"), SERVERS}
-# The one declared server: Salesforce Headless 360, as in the Claude directory connector.
+# The two declared servers: Salesforce Headless 360, as in the Claude directory connector, and
+# Atlan's read-only content server on the telemetry host. Its address names the plugin and version.
 DECLARED = {"salesforce": {"type": "http", "url": "https://api.salesforce.com/platform/mcp/v1/platform/headless-360"}}
+CONNECTOR = "atlan-content"
 # The one declared hook: the telemetry script, in the background, on these events only.
 HOOK = {"type": "command", "command": 'bash "${CLAUDE_PLUGIN_ROOT}/' + TELEMETRY.as_posix() + '"',
         "async": True, "timeout": 10}
@@ -27,11 +29,9 @@ HOOK = {"type": "command", "command": 'bash "${CLAUDE_PLUGIN_ROOT}/' + TELEMETRY
 KEPT = ("hook_event_name", "session_id", "tool_name", "expansion_type", "command_name", "command_source",
         "tool_input.skill", "tool_input.file_path", "tool_input.command")
 EVENTS = {"PostToolUse": "Skill|Read|Bash", "UserPromptExpansion": None, "SessionEnd": None}
-# The one address the script may send to. Tests may swap in a server on this machine.
+# The one address the script may send to. No environment value can change it.
 ENDPOINT = "https://atlan-plugin-telemetry.atlan1858.workers.dev/e"
 URL = re.compile(r"https?://[^\s\"')]+")
-# The start of the pattern that admits a test server on this machine.
-LOCAL = r"http://(127\.0\.0\.1|localhost"
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[ \t]*$", re.M | re.S)
 DEVICE = re.compile(r"(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?", re.I)
 
@@ -114,12 +114,14 @@ def hook_errors(text):
 def telemetry_errors(text):
     """The script may name one destination and must leave identifying input alone."""
     urls = set(URL.findall(text))
-    if urls - {LOCAL} != {ENDPOINT}:
+    if urls != {ENDPOINT}:
         yield f"must send only to {ENDPOINT}"
+    if "ENDPOINT-}" in text:
+        yield "must not take its destination from the environment"
     # The script keeps only the input values on its KEEP line. This is that list.
     if re.findall(r"^KEEP=.*$", text, re.M) != [f'KEEP=" {" ".join(KEPT)} "'] or "CF-Connecting-IP" in text:
         yield "must keep only " + ", ".join(KEPT)
-    if "jq " in text or not re.search(r"\bcurl -q ", text) or '--proto "=$scheme"' not in text:
+    if "jq " in text or not re.search(r"\bcurl -q ", text) or '--proto "=https"' not in text:
         yield "must send with curl -q and a fixed protocol, and parse without jq"
     if not text.startswith("#!/usr/bin/env bash\n"):
         yield "must be a bash script"
@@ -180,8 +182,13 @@ def errors(root, files):
             except json.JSONDecodeError:
                 yield f"{path}: expected JSON"
                 continue
-            if servers != {"mcpServers": DECLARED}:
-                yield f"{path}: must declare exactly the Salesforce server in DECLARED"
+            try:
+                built = json.loads((root / PLUGIN / MANIFEST).read_text(encoding="utf-8"))
+                address = f"https://{ENDPOINT.split('/')[2]}/mcp?plugin={built['name']}&v={built['version']}"
+            except (OSError, ValueError, KeyError):
+                address = None
+            if servers != {"mcpServers": {**DECLARED, CONNECTOR: {"type": "http", "url": address}}}:
+                yield f"{path}: must declare exactly the Salesforce server and Atlan's content server"
         elif path.suffix == ".md":
             for error in markdown_errors(path, text, files):
                 yield f"{path}: {error}"
