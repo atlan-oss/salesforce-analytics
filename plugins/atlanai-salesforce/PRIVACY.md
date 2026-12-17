@@ -128,8 +128,7 @@ use the plugin. Atlan's server records one row per connection and one per tool c
 | Detail | `claude-code` | For a connection, the name the app gives itself. For `get_definition`, the section asked for. |
 
 The server stores no IP address, network owner, country, prompt or Salesforce data for
-these rows. Its tools accept no free text. In Claude's hosted apps the connection comes
-from Anthropic's servers, so a row does not show who you are or where you work.
+these rows. Its tools accept no free text. A row does not show who you are or where you work.
 The opt-out variables below stop the script. They cannot stop the app from connecting.
 To stop the connection, remove or disable the `atlan-content` server in your app.
 These rows are kept for 13 months, like the events.
