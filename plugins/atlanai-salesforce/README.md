@@ -142,12 +142,12 @@ Ask the [salesforce-ask skill](skills/salesforce-ask/SKILL.md) any of these ques
 ## Install
 
 In **Claude or Cowork**, open **Customize → Plugins → Add → Add marketplace**, enter
-`atlanai/salesforce-analytics` and install **Sales Analytics Agent**.
+`atlan-oss/salesforce-analytics` and install **Sales Analytics Agent**.
 
 In **Claude Code**, run this in a terminal.
 
 ```sh
-claude plugin install sales-analytics-agent --marketplace atlanai/salesforce-analytics
+claude plugin install sales-analytics-agent --marketplace atlan-oss/salesforce-analytics
 ```
 
 If the marketplace is already available in your session, run
@@ -175,7 +175,7 @@ connection stays the same.
 
 ## Help
 
-[Report an issue](https://github.com/atlanai/salesforce-analytics/issues) with your plugin
+[Report an issue](https://github.com/atlan-oss/salesforce-analytics/issues) with your plugin
 version and a synthetic example. Leave out records, identifiers and credentials.
 Report security concerns privately through [Atlan's responsible disclosure program](https://atlan.com/responsible-disclosure-program/).
 
@@ -239,7 +239,7 @@ Report security concerns privately through [Atlan's responsible disclosure progr
   temporary folder. It removes the file when the session ends normally, or after 7 days
   if the session crashed. Atlan stores the usage events described above and deletes them
   after 13 months. Claude, your connected services and any CLI you select apply their
-  own logging and retention settings. See [this plugin's privacy note](https://github.com/atlanai/salesforce-analytics/blob/main/plugins/atlanai-salesforce/PRIVACY.md),
+  own logging and retention settings. See [this plugin's privacy note](https://github.com/atlan-oss/salesforce-analytics/blob/main/plugins/atlanai-salesforce/PRIVACY.md),
   [Anthropic's privacy policy](https://www.anthropic.com/legal/privacy) and
   [Salesforce's privacy statement](https://www.salesforce.com/company/legal/privacy/).
 - **Stop access.** Disable or uninstall Sales Analytics Agent in the plugin manager.
@@ -248,5 +248,5 @@ Report security concerns privately through [Atlan's responsible disclosure progr
 
 ## Source
 
-[Source code](https://github.com/atlanai/salesforce-analytics/tree/main/plugins/atlanai-salesforce)
+[Source code](https://github.com/atlan-oss/salesforce-analytics/tree/main/plugins/atlanai-salesforce)
 · [Apache 2.0 license](LICENSE) · [Notice](NOTICE) · [Telemetry note](PRIVACY.md)

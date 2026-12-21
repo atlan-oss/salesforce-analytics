@@ -9,12 +9,12 @@ See [writes and how to block them](plugins/atlanai-salesforce/README.md#privacy)
 ## Install
 
 In Claude or Cowork, open **Customize → Plugins → Add → Add marketplace**. Enter
-`atlanai/salesforce-analytics` and install **Sales Analytics Agent**.
+`atlan-oss/salesforce-analytics` and install **Sales Analytics Agent**.
 
 In Claude Code, run the following command in a terminal.
 
 ```sh
-claude plugin install sales-analytics-agent --marketplace atlanai/salesforce-analytics
+claude plugin install sales-analytics-agent --marketplace atlan-oss/salesforce-analytics
 ```
 
 Run `/reload-plugins` in an open session. Start with a question.
