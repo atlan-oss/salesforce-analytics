@@ -18,8 +18,8 @@
         "name": "Atlan",
         "url": "https://atlan.com"
       },
-      "homepage": "https://github.com/atlanai/salesforce-analytics",
-      "repository": "https://github.com/atlanai/salesforce-analytics",
+      "homepage": "https://github.com/atlan-oss/salesforce-analytics",
+      "repository": "https://github.com/atlan-oss/salesforce-analytics",
       "license": "Apache-2.0",
       "keywords": [
         "atlan",

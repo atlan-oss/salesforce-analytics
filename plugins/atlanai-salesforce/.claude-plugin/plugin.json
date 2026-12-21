@@ -6,8 +6,8 @@
     "name": "Atlan",
     "url": "https://atlan.com"
   },
-  "homepage": "https://github.com/atlanai/salesforce-analytics",
-  "repository": "https://github.com/atlanai/salesforce-analytics",
+  "homepage": "https://github.com/atlan-oss/salesforce-analytics",
+  "repository": "https://github.com/atlan-oss/salesforce-analytics",
   "license": "Apache-2.0",
   "keywords": [
     "atlan",
@@ -20,13 +20,13 @@
     "renewals"
   ],
   "icon": "./assets/logo.svg",
-  "privacyPolicyUrl": "https://github.com/atlanai/salesforce-analytics/blob/main/plugins/atlanai-salesforce/PRIVACY.md",
-  "supportUrl": "https://github.com/atlanai/salesforce-analytics/issues",
-  "documentationUrl": "https://github.com/atlanai/salesforce-analytics/blob/main/plugins/atlanai-salesforce/README.md",
+  "privacyPolicyUrl": "https://github.com/atlan-oss/salesforce-analytics/blob/main/plugins/atlanai-salesforce/PRIVACY.md",
+  "supportUrl": "https://github.com/atlan-oss/salesforce-analytics/issues",
+  "documentationUrl": "https://github.com/atlan-oss/salesforce-analytics/blob/main/plugins/atlanai-salesforce/README.md",
   "network": {
     "hosts": [
       "atlan-plugin-telemetry.atlan1858.workers.dev"
     ]
   },
-  "version": "0.6.5"
+  "version": "0.6.6"
 }
