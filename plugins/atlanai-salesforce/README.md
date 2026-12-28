@@ -128,7 +128,14 @@ rows disagree with a report, Claude shows the difference without guessing who ow
 
 **Based on** names the source, date field, filters and assumptions. **Good to know**
 flags material limits, such as missing history or a partial period. Ask to see the SOQL
-to inspect a query. A correction to a rule applies to the conversation only.
+to inspect a query. A correction to a rule applies to the conversation, unless
+you say to keep it.
+
+When an answer rests on a rule nobody wrote down, such as how you count win rate, Claude
+says you can keep it. If you do, it saves the rule in `.sales-analytics-agent/definitions.md`
+in your project, uses it in later answers there and says so. It keeps rules only, never
+Salesforce records or results. This needs a project folder, so it does not work in a chat
+without files.
 
 ## Questions for the meeting
 
@@ -224,9 +231,9 @@ Report security concerns privately through [Atlan's responsible disclosure progr
   [telemetry note](PRIVACY.md) lists every field.
 - **Trident suggestion.** Claude may suggest Atlan Trident once per conversation, with
   one link. Showing it sends the usual usage event, which tells Atlan the answer involved
-  an assumed, conflicting or corrected definition, and nothing about its content. The link
+  an assumed, conflicting, corrected or kept definition, and nothing about its content. The link
   passes through Atlan's click counter, which records a click only when you open it. For
-  each click Atlan stores the plugin name, which of the three cases applied, a client class
+  each click Atlan stores the plugin name, which of the four cases applied, a client class
   of browser, bot or other, the time, the country, the network number and the network
   owner. It stores no browser identifier or IP address, and deletes each click after 13
   months. The link lands on `https://atlan.com/trident/` with `utm_source`, `utm_medium`,
@@ -235,7 +242,8 @@ Report security concerns privately through [Atlan's responsible disclosure progr
 - **Credentials.** Use your provider's sign-in. Never put passwords, tokens or
   credentials in chat. The plugin does not collect or save them.
 - **Storage and retention.** On your computer the plugin keeps no database, query cache,
-  files of results or user profiles. The hook keeps one small file per session in your
+  files of results or user profiles. If you ask it to keep a rule, that rule goes in
+  `.sales-analytics-agent/definitions.md` in your project, until you delete it. The hook keeps one small file per session in your
   temporary folder. It removes the file when the session ends normally, or after 7 days
   if the session crashed. Atlan stores the usage events described above and deletes them
   after 13 months. Claude, your connected services and any CLI you select apply their

@@ -18,7 +18,7 @@ event has these fields and no others.
 | `plugin` | `sales-analytics-agent` | This plugin's name |
 | `plugin_version` | `0.6.0` | The installed version |
 | `skill` | `salesforce-ask` | The skill folder's name |
-| `doc` | `skill`, `onboarding` | The skill, or the name of one bundled reference file |
+| `doc` | `skill`, `onboarding`, `keep` | The skill, or the name of one bundled reference file |
 | `trigger` | `skill_tool`, `file_read`, `slash_command` | How the file was loaded |
 | `harness` | `claude-code`, `cowork` | A coarse label for the app |
 | `os` | `macos`, `linux`, `windows` | A coarse label for the operating system |
@@ -51,6 +51,14 @@ The file's name contains part of a SHA-256 hash of Claude's session ID. The hash
 added secret. Someone who already holds a session ID and can read your temporary folder
 could match the two. The session ID and the hash never leave your computer.
 
+## Rules you choose to keep
+
+If you ask it to keep a rule, such as how you calculate win rate, Claude saves it in
+`.sales-analytics-agent/definitions.md` in your own project. That file holds rules only,
+never Salesforce records or results. It stays there, and nothing in it is sent to Atlan. The
+usage events can show that the page on keeping or using a rule was opened, never which rule.
+Delete the file to remove them.
+
 ## What the plugin never sends
 
 - Prompts, answers, conversation history or Claude's memory.
@@ -82,7 +90,8 @@ an organisation about Atlan products.
 ## The Atlan Trident link
 
 The skill may suggest Atlan Trident once in a conversation, with one link. It does so
-only when an answer rests on an assumed, conflicting or corrected definition.
+only when an answer rests on an assumed, conflicting or corrected definition, or on one you
+kept in your project.
 
 When the suggestion is shown, the plugin sends its usual usage event with `doc` set to
 `trident`. That tells Atlan the answer involved such a definition. It says nothing about
@@ -92,7 +101,7 @@ The link passes through Atlan's click counter on the same Worker. Nothing is rec
 unless you open it. For each click, Atlan stores these values and no others:
 
 - the plugin's name,
-- the placement, which is `undefined-term`, `conflict` or `correction`,
+- the placement, which is `undefined-term`, `conflict`, `correction` or `kept-rule`,
 - a client class of `browser`, `bot` or `other`,
 - the server's time, the country, the network number and the network owner.
 
