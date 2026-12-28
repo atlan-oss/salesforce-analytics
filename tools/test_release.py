@@ -103,6 +103,8 @@ class ReleaseTests(unittest.TestCase):
             for case in cases:
                 text = case.read_text()
                 self.assertIn(f"\nname: {case.parent.name}\n", text)
-                self.assertIn("allowed_tools: [Read, Skill]", text)
+                # Only the case about keeping a rule may write, to show that it does not do so unasked.
+                tools = "Read, Skill, Write" if case.parent.name == "kept-rule-offered" else "Read, Skill"
+                self.assertIn(f"allowed_tools: [{tools}]", text)
                 self.assertNotIn("scaffold_script:", text)
             self.assertFalse((self.plugin / "evals").exists())
