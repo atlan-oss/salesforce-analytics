@@ -1,4 +1,4 @@
-# Sales Analytics Agent
+# Salesforce Pipeline Review: Sales Analytics Agent
 
 Get ready for a Salesforce pipeline review. See how much is open, what moved since
 last week and which deal to discuss first. Sales Analytics Agent is an independent
