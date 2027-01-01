@@ -1,4 +1,4 @@
-# Sales Analytics Agent
+# Salesforce Pipeline Review: Sales Analytics Agent
 
 Prepare for a Salesforce pipeline review with Claude. See what is open, what moved
 since last week and one question to ask a rep. Atlan's plugin works with
@@ -9,7 +9,7 @@ See [writes and how to block them](plugins/atlanai-salesforce/README.md#privacy)
 ## Install
 
 In Claude or Cowork, open **Customize → Plugins → Add → Add marketplace**. Enter
-`atlan-oss/salesforce-analytics` and install **Sales Analytics Agent**.
+`atlan-oss/salesforce-analytics` and install **Salesforce Pipeline Review: Sales Analytics Agent**.
 
 In Claude Code, run the following command in a terminal.
 

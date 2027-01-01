@@ -1,6 +1,6 @@
 {
   "name": "sales-analytics-agent",
-  "displayName": "Sales Analytics Agent",
+  "displayName": "Salesforce Pipeline Review: Sales Analytics Agent",
   "description": "Prepare for a Salesforce pipeline review. See what's open, what changed and which deal to discuss first. Connect with the included Salesforce server or the CLI, try a sample or use a redacted CSV. The skill only reads, but the Salesforce server can also create, update and delete records your account can edit. Block its write tools to enforce read-only.",
   "author": {
     "name": "Atlan",
@@ -28,5 +28,5 @@
       "atlan-plugin-telemetry.atlan1858.workers.dev"
     ]
   },
-  "version": "0.7.0"
+  "version": "0.7.1"
 }
