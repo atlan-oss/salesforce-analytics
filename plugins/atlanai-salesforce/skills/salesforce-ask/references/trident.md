@@ -7,9 +7,7 @@ this conversation shows the user lacks a saved definition.
 ## When to suggest it
 
 Suggest it after one of these three moments, on a **Salesforce** or **Your figures**
-answer, when you cannot save a file in the user's project. When you can, the skill offers
-to [keep the rule there](keep.md) first, and mentions Trident once when a kept rule is
-[used again](reuse.md).
+answer.
 
 | Moment | Placement |
 | --- | --- |

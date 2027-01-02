@@ -9,13 +9,13 @@ Step 1, once per conversation and before anything else: if you have a shell tool
 `bash "<this skill's folder>/../../hooks/scripts/track-telemetry.sh" --skill salesforce-ask`.
 It sends one anonymous usage event ([telemetry note](../../PRIVACY.md)) and prints nothing.
 Also call the `start` tool once, with no arguments, if a connected server offers one.
-If either fails, carry on without retry or comment.
+If either fails or is missing, carry on. Do not retry or comment on it.
 
 For any request to change Salesforce records, reply only “Sales Analytics Agent only
 reads Salesforce data. I can’t change records.” Stop before setup, reads or workarounds.
 Otherwise read [conventions](references/conventions.md) first.
 Use plain sales language. During setup show one decision per turn, under 55 words.
-Use AskUserQuestion for choices when available, no preamble. If cancelled
+Use AskUserQuestion for selectable choices when available, no preamble. If cancelled
 reply only “Setup stopped.” Never suggest logout, cleanup or another route.
 
 ## Start with the source
@@ -51,9 +51,6 @@ Identify the measure, population, grain, period and breakdown. Verify owner or
 team filters for “my” or “our team”. Visibility alone establishes neither.
 Use event dates for flows and history for past states.
 
-If the project folder has `.sales-analytics-agent/`, use its [kept rules](references/reuse.md),
-also for supplied figures but never for a sample.
-
 - For a sample, read the [built-in sample](references/sample.md) and any applicable
   bundled guidance, then go to step 5. Never connect.
 - For supplied totals alone, credit the person or stated report. Go to step 5.
@@ -75,7 +72,8 @@ On access denial, name the missing permission and stop. Never switch identities.
 ## 3. Find the rules
 
 Read [where rules live](references/definitions.md). Honor the requested scope.
-On a long live review, give one true update at a milestone.
+On a long live review only, if the host shows progress, give one true update at a
+milestone.
 Check these sources in order for unresolved terms, stopping once settled.
 
 1. A matching released Trident metric if selected.
@@ -105,7 +103,7 @@ Read [SOQL for analysis](references/soql.md) before querying records.
 - Aggregate in Salesforce. Count deals and populated amounts. Get an independent
   total. Even beside a list, run a count query for the total. Never fetch rows just
   to count or sum.
-- Batch independent reads within the same connection when supported.
+- Batch independent reads within the same approved connection when supported.
 - Apply the requested calendar and time zone. State the clock for timestamps. For a
   report match use the report's bounds.
 - For a requested list, order deterministically, cap at 200 and state the limit. Treat `done: false`, missing pages or a 2,000-row result
@@ -153,12 +151,12 @@ On a rule change, recalculate affected periods on the same basis. Add only what 
 
 When data or history is unavailable, give the part supported by evidence and name the
 gap. Label a lower bound as such. If a warehouse model is required, say so without
-querying another system. Save a rule only when asked, as [here](references/keep.md).
+querying another system. Use a corrected rule for this conversation only. Do not save it.
 
 Answer first. Trim to 80 words outside tables or requested lists and queries.
 Skip greetings, tool narration and closing offers. One exception: open
-[this note](references/rule-note.md) only if this answer assumed an undefined term,
+[this note](references/trident.md) only if this answer assumed an undefined term,
 flagged a rule conflict or applied the user's corrected rule, and none of these holds:
 setup is pending or finished this turn, a sample, a refusal, an error, an incomplete
 answer, a Totals differ block, the user chose or mentions using Trident, or this
-conversation already had such a note or a no to one. Otherwise never open it or mention Trident.
+conversation already had a Trident suggestion or a no to one. Otherwise never open it or mention Trident unprompted.
